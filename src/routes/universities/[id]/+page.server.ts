@@ -14,13 +14,13 @@ export const load: PageServerLoad = async ({ params, locals, setHeaders }) => {
 		.eq('id', id)
 		.single();
 		
-	if (uniError || !university) {
+	// PGRST116 = no row found (bad or removed ID). Return a real 404 so search engines drop the URL.
+	if (uniError && uniError.code !== 'PGRST116') {
 		console.error(`[University Detail] Failed to fetch university with ID ${id}:`, uniError);
-		return {
-			university: null,
-			programs: [],
-			debugError: uniError ? JSON.stringify(uniError) : 'University returned null'
-		};
+		throw error(500, 'Could not load this university');
+	}
+	if (!university) {
+		throw error(404, 'University not found');
 	}
 
 	// Only select columns needed for the program cards on this page.

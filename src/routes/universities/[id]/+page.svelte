@@ -15,12 +15,6 @@
   <title>{uni?.name || 'Error'} - Study Abroad</title>
 </svelte:head>
 
-{#if data.debugError}
-	<div class="max-w-3xl mx-auto mt-20 p-6 bg-red-50 text-red-700 border border-red-200 rounded-xl">
-		<h2 class="font-bold text-xl mb-4">Database Error Debug</h2>
-		<p class="font-mono text-sm break-all">{data.debugError}</p>
-	</div>
-{:else}
 <!-- Premium Cover Layout -->
 <div class="min-h-screen bg-slate-50">
   <div class="h-[500px] relative overflow-hidden">
@@ -184,4 +178,3 @@
      </div>
   </div>
 </div>
-{/if}
