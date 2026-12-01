@@ -10,7 +10,4 @@ export const BLOG_REDIRECTS: Record<string, string> = {
 	'university-of-rochester-simon-business-school': 'university-of-rochester-simon-business-school-application-fee-waiver-for-international-students',
 	'emory-university-laney-graduate-school-application-fee-waivers-available': 'emory-university-graduate-school-application-fee-waivers',
 	'ball-state-university-graduate-programs-apply-with-a-fee-waiver-in-2025': 'ball-state-university-graduate-programs',
-	'michigan-technological-university-no-application-fee': 'michigan-technological-university-graduate-application-fee-waiver',
-	'university-of-dayton-graduate-admission-and-fee-waiver': 'university-of-dayton-graduate-application-fee-waiver-guide',
-	'boston-university-college-of-engineering-fee-waiver': 'boston-university-graduate-application-fee-waiver-guide',
 };
