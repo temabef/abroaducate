@@ -29,6 +29,8 @@ export interface SendEmailOptions {
 	inReplyTo?: string;
 	references?: string | string[];
 	headers?: Record<string, string>;
+	/** false = skip people unsubscribed in Customer.io (use for marketing mail). */
+	sendToUnsubscribed?: boolean;
 }
 
 /**
@@ -99,6 +101,12 @@ export async function sendEmail(opts: SendEmailOptions): Promise<{ success: bool
 
 		if (opts.text) {
 			reqPayload.body_plain = opts.text;
+		}
+
+		// Customer.io sends transactional mail to unsubscribed people unless told not to.
+		// Marketing mail (the weekly digest) must pass sendToUnsubscribed: false.
+		if (opts.sendToUnsubscribed === false) {
+			reqPayload.send_to_unsubscribed = false;
 		}
 
 		if (opts.replyTo) {
