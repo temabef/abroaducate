@@ -105,8 +105,21 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 			return s;
 		});
 
+	// Persist rolled deadlines grouped by new date (one request per date, not per row).
+	// A Worker request may only make ~50 outbound calls, so cap dates per run; the
+	// rest are still scored with their rolled date and get persisted on later runs.
+	const byNewDeadline = new Map<string, string[]>();
 	for (const r of rolledIds) {
-		await supabase.from('scholarships').update({ deadline: r.new_deadline, deadline_recurrence: 'annual' }).eq('id', r.id);
+		if (!byNewDeadline.has(r.new_deadline)) byNewDeadline.set(r.new_deadline, []);
+		byNewDeadline.get(r.new_deadline)!.push(r.id);
+	}
+	let deadlinesPersisted = 0;
+	for (const [newDeadline, ids] of [...byNewDeadline].slice(0, 15)) {
+		const { error: e } = await supabase
+			.from('scholarships')
+			.update({ deadline: newDeadline, deadline_recurrence: 'annual' })
+			.in('id', ids);
+		if (!e) deadlinesPersisted += ids.length;
 	}
 
 	// Pre-index scholarships by country to reduce comparisons by 98% (prevents Cloudflare CPU limit Error 1102)
@@ -188,15 +201,20 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		.select('id, tuition_per_semester')
 		.eq('tuition_tier', 'scholarship_funded');
 	if (!fundedError && fundedPrograms?.length) {
+		// Group by new tier: at most 3 update requests instead of one per program.
+		const byTier = new Map<string, string[]>();
 		for (const p of fundedPrograms) {
-			if (!matchedSet.has(p.id)) {
-				const tuition = p.tuition_per_semester ?? 0;
-				const newTier = tuition === 0 ? 'zero_tuition' : tuition <= 5000 ? 'low_tuition' : 'paid';
-				const { error } = await supabase
-					.from('programs')
-					.update({ tuition_tier: newTier })
-					.eq('id', p.id);
-				if (!error) demoted += 1;
+			if (matchedSet.has(p.id)) continue;
+			const tuition = p.tuition_per_semester ?? 0;
+			const newTier = tuition === 0 ? 'zero_tuition' : tuition <= 5000 ? 'low_tuition' : 'paid';
+			if (!byTier.has(newTier)) byTier.set(newTier, []);
+			byTier.get(newTier)!.push(p.id);
+		}
+		for (const [newTier, ids] of byTier) {
+			for (let i = 0; i < ids.length; i += 300) {
+				const slice = ids.slice(i, i + 300);
+				const { error } = await supabase.from('programs').update({ tuition_tier: newTier }).in('id', slice);
+				if (!error) demoted += slice.length;
 			}
 		}
 	}
@@ -207,6 +225,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 			programs: programs.length,
 			scholarships: scholarships.length,
 			deadlines_rolled: rolledIds.length,
+			deadlines_persisted: deadlinesPersisted,
 			matches_inserted: inserted,
 			programs_with_matches: matchedProgramIds.length,
 			paid_promoted: promoted,
