@@ -175,12 +175,9 @@ function closingRow(s: DigestScholarship): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${urgent ? '#fed7aa' : '#e2e8f0'};border-radius:10px;background:${urgent ? '#fff7ed' : '#ffffff'};">
     <tr>
       <td style="padding:14px 16px;">
+        ${s.deadline ? `<p style="margin:0 0 6px;font:700 12px/1.3 ${FONT};color:${urgent ? '#c2410c' : '#0f172a'};">${daysLeftLabel(s.deadline)} <span style="font-weight:400;color:#94a3b8;">· ${fmtDate(s.deadline)}</span></p>` : ''}
         <a href="${scholarshipUrl(s)}" style="font:700 15px/1.35 ${FONT};color:#0f172a;text-decoration:none;">${esc(s.title)}</a>
         <p style="margin:4px 0 0;font:400 13px/1.4 ${FONT};color:#64748b;">${meta(s)}${s.amount ? `${meta(s) ? ' · ' : ''}${esc(s.amount)}` : ''}</p>
-      </td>
-      <td width="96" align="right" valign="top" style="padding:14px 16px 14px 0;">
-        <p style="margin:0;font:700 13px/1.3 ${FONT};color:${urgent ? '#c2410c' : '#0f172a'};white-space:nowrap;">${s.deadline ? daysLeftLabel(s.deadline) : ''}</p>
-        <p style="margin:2px 0 0;font:400 12px/1.3 ${FONT};color:#94a3b8;white-space:nowrap;">${s.deadline ? fmtDate(s.deadline) : ''}</p>
       </td>
     </tr>
   </table>
