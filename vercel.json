@@ -146,26 +146,6 @@
       "permanent": true
     },
     {
-      "source": "/blog/duke-university-graduate-application-fee-waiver-guide",
-      "destination": "/blog/duke-university-graduate-programs-application-fee-waiver",
-      "permanent": true
-    },
-    {
-      "source": "/blog/duke-university-graduate-application-fee-waiver-guide/",
-      "destination": "/blog/duke-university-graduate-programs-application-fee-waiver",
-      "permanent": true
-    },
-    {
-      "source": "/blog/cmu-graduate-application-fee-waiver-guide",
-      "destination": "/blog/carnegie-mellon-university-school-of-computer-science",
-      "permanent": true
-    },
-    {
-      "source": "/blog/cmu-graduate-application-fee-waiver-guide/",
-      "destination": "/blog/carnegie-mellon-university-school-of-computer-science",
-      "permanent": true
-    },
-    {
       "source": "/blog/carnegie-mellon-university-mscs-application-fee-waiver",
       "destination": "/blog/carnegie-mellon-university-school-of-computer-science",
       "permanent": true
@@ -182,16 +162,6 @@
     },
     {
       "source": "/blog/rice-university-graduate-admissions-2026/",
-      "destination": "/blog/rice-university-graduate-admissions-application-fee-waiver-weeks",
-      "permanent": true
-    },
-    {
-      "source": "/blog/rice-university-graduate-application-fee-waiver-guide",
-      "destination": "/blog/rice-university-graduate-admissions-application-fee-waiver-weeks",
-      "permanent": true
-    },
-    {
-      "source": "/blog/rice-university-graduate-application-fee-waiver-guide/",
       "destination": "/blog/rice-university-graduate-admissions-application-fee-waiver-weeks",
       "permanent": true
     },
