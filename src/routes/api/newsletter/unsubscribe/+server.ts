@@ -50,11 +50,27 @@ export const POST: RequestHandler = async ({ request }) => {
     }
 
     if (!subscriber) {
-      // Email not found in newsletter subscribers
-      return json({ 
-        success: true, 
-        message: 'If this email was subscribed to our newsletter, it has been successfully unsubscribed.',
-        already_unsubscribed: true
+      // Not on the newsletter list — usually a registered user unsubscribing from the
+      // weekly digest. Record the opt-out so the digest job skips this address.
+      const now = new Date().toISOString();
+      const { error: insertError } = await supabase.from('newsletter_subscribers').insert({
+        email: cleanEmail,
+        source: 'unsubscribe',
+        status: type === 'all' ? 'unsubscribed' : 'active',
+        unsubscribed_at: type === 'all' ? now : null,
+        scholarship_digest: false,
+        weekly_updates: type === 'digest',
+        marketing_emails: false
+      });
+      if (insertError && insertError.code !== '23505') {
+        console.error('Error recording unsubscribe:', insertError);
+        return json({ error: 'Failed to process unsubscribe request' }, { status: 500 });
+      }
+      return json({
+        success: true,
+        message: type === 'all'
+          ? 'You have been successfully unsubscribed from all our email communications.'
+          : 'You have been unsubscribed from scholarship digest emails.'
       });
     }
 
