@@ -134,6 +134,136 @@
       "source": "/about-us",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/blog/duke-university-graduate-programs-application-fee-waiver-for-students-facing-economic-stress",
+      "destination": "/blog/duke-university-graduate-programs-application-fee-waiver",
+      "permanent": true
+    },
+    {
+      "source": "/blog/duke-university-graduate-programs-application-fee-waiver-for-students-facing-economic-stress/",
+      "destination": "/blog/duke-university-graduate-programs-application-fee-waiver",
+      "permanent": true
+    },
+    {
+      "source": "/blog/duke-university-graduate-application-fee-waiver-guide",
+      "destination": "/blog/duke-university-graduate-programs-application-fee-waiver",
+      "permanent": true
+    },
+    {
+      "source": "/blog/duke-university-graduate-application-fee-waiver-guide/",
+      "destination": "/blog/duke-university-graduate-programs-application-fee-waiver",
+      "permanent": true
+    },
+    {
+      "source": "/blog/cmu-graduate-application-fee-waiver-guide",
+      "destination": "/blog/carnegie-mellon-university-school-of-computer-science",
+      "permanent": true
+    },
+    {
+      "source": "/blog/cmu-graduate-application-fee-waiver-guide/",
+      "destination": "/blog/carnegie-mellon-university-school-of-computer-science",
+      "permanent": true
+    },
+    {
+      "source": "/blog/carnegie-mellon-university-mscs-application-fee-waiver",
+      "destination": "/blog/carnegie-mellon-university-school-of-computer-science",
+      "permanent": true
+    },
+    {
+      "source": "/blog/carnegie-mellon-university-mscs-application-fee-waiver/",
+      "destination": "/blog/carnegie-mellon-university-school-of-computer-science",
+      "permanent": true
+    },
+    {
+      "source": "/blog/rice-university-graduate-admissions-2026",
+      "destination": "/blog/rice-university-graduate-admissions-application-fee-waiver-weeks",
+      "permanent": true
+    },
+    {
+      "source": "/blog/rice-university-graduate-admissions-2026/",
+      "destination": "/blog/rice-university-graduate-admissions-application-fee-waiver-weeks",
+      "permanent": true
+    },
+    {
+      "source": "/blog/rice-university-graduate-application-fee-waiver-guide",
+      "destination": "/blog/rice-university-graduate-admissions-application-fee-waiver-weeks",
+      "permanent": true
+    },
+    {
+      "source": "/blog/rice-university-graduate-application-fee-waiver-guide/",
+      "destination": "/blog/rice-university-graduate-admissions-application-fee-waiver-weeks",
+      "permanent": true
+    },
+    {
+      "source": "/blog/university-of-rochester-application-fee-waiver-for-all-applicants",
+      "destination": "/blog/uni-rochester-app-waiver-international",
+      "permanent": true
+    },
+    {
+      "source": "/blog/university-of-rochester-application-fee-waiver-for-all-applicants/",
+      "destination": "/blog/uni-rochester-app-waiver-international",
+      "permanent": true
+    },
+    {
+      "source": "/blog/university-of-rochester-simon-business-school",
+      "destination": "/blog/university-of-rochester-simon-business-school-application-fee-waiver-for-international-students",
+      "permanent": true
+    },
+    {
+      "source": "/blog/university-of-rochester-simon-business-school/",
+      "destination": "/blog/university-of-rochester-simon-business-school-application-fee-waiver-for-international-students",
+      "permanent": true
+    },
+    {
+      "source": "/blog/emory-university-laney-graduate-school-application-fee-waivers-available",
+      "destination": "/blog/emory-university-graduate-school-application-fee-waivers",
+      "permanent": true
+    },
+    {
+      "source": "/blog/emory-university-laney-graduate-school-application-fee-waivers-available/",
+      "destination": "/blog/emory-university-graduate-school-application-fee-waivers",
+      "permanent": true
+    },
+    {
+      "source": "/blog/ball-state-university-graduate-programs-apply-with-a-fee-waiver-in-2025",
+      "destination": "/blog/ball-state-university-graduate-programs",
+      "permanent": true
+    },
+    {
+      "source": "/blog/ball-state-university-graduate-programs-apply-with-a-fee-waiver-in-2025/",
+      "destination": "/blog/ball-state-university-graduate-programs",
+      "permanent": true
+    },
+    {
+      "source": "/blog/michigan-technological-university-no-application-fee",
+      "destination": "/blog/michigan-technological-university-graduate-application-fee-waiver",
+      "permanent": true
+    },
+    {
+      "source": "/blog/michigan-technological-university-no-application-fee/",
+      "destination": "/blog/michigan-technological-university-graduate-application-fee-waiver",
+      "permanent": true
+    },
+    {
+      "source": "/blog/university-of-dayton-graduate-admission-and-fee-waiver",
+      "destination": "/blog/university-of-dayton-graduate-application-fee-waiver-guide",
+      "permanent": true
+    },
+    {
+      "source": "/blog/university-of-dayton-graduate-admission-and-fee-waiver/",
+      "destination": "/blog/university-of-dayton-graduate-application-fee-waiver-guide",
+      "permanent": true
+    },
+    {
+      "source": "/blog/boston-university-college-of-engineering-fee-waiver",
+      "destination": "/blog/boston-university-graduate-application-fee-waiver-guide",
+      "permanent": true
+    },
+    {
+      "source": "/blog/boston-university-college-of-engineering-fee-waiver/",
+      "destination": "/blog/boston-university-graduate-application-fee-waiver-guide",
+      "permanent": true
     }
   ],
   "headers": [
