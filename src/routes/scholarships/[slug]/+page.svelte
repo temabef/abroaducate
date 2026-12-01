@@ -788,7 +788,14 @@
 </script>
 
 <SEO
-  title={`${decodeHtmlEntities(scholarship.title)} | Scholarship`}
+  title={(() => {
+    // Show the deadline in search results while it is still open — it's what searchers scan for.
+    const t = decodeHtmlEntities(scholarship.title);
+    const dl = scholarship.deadline ? new Date(scholarship.deadline) : null;
+    return dl && dl.getTime() >= Date.now()
+      ? `${t} | Apply by ${dl.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+      : `${t} | Eligibility & How to Apply`;
+  })()}
   description={(() => {
     const d = decodeHtmlEntities(scholarship.description || '').replace(/\s+/g, ' ').trim();
     const deadline = scholarship.deadline
