@@ -3,6 +3,7 @@ import { SUPABASE_SERVICE_ROLE_KEY } from '$env/static/private'
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import type { Handle } from '@sveltejs/kit'
+import { BLOG_REDIRECTS } from '$lib/config/blogRedirects'
 
 // Disable SSL verification in development (fix for Windows localhost)
 if (process.env.NODE_ENV !== 'production') {
@@ -22,6 +23,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // Paid plans were removed — send old subscription/billing URLs somewhere useful.
   const p = event.url.pathname;
+
+  // Duplicate blog posts merged into one post per topic.
+  const blogSlug = p.match(/^\/blog\/([^/]+)\/?$/)?.[1];
+  if (blogSlug && BLOG_REDIRECTS[blogSlug]) {
+    return new Response(null, { status: 301, headers: { location: `/blog/${BLOG_REDIRECTS[blogSlug]}` } });
+  }
+
   if (p === '/subscribe' || p.startsWith('/subscription') || p.startsWith('/billing')) {
     return new Response(null, { status: 301, headers: { location: '/pricing' } });
   }
