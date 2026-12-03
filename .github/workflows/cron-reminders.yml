@@ -16,8 +16,8 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          # Use the apex domain: www redirects, and curl would not re-send the POST.
-          URL="https://abroaducate.com/api/cron/send-reminders"
+          # workers.dev address: abroaducate.com bot protection challenges GitHub runners (403).
+          URL="https://abroaducate.abroaducate.workers.dev/api/cron/send-reminders"
           BATCH_SIZE=40          # server caps at 40 (Cloudflare subrequest limit)
           MAX_BATCHES=400        # 400 × 40 = 16,000 recipients per phase
           MAX_RETRIES=3
