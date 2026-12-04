@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.limit(4),
 		supabase
 			.from('blog_posts')
-			.select('slug, title, excerpt, cover_image_url, content, published_at')
+			.select('slug, title, excerpt, cover_image_url, word_count, published_at')
 			.eq('status', 'published')
 			.lte('published_at', new Date().toISOString())
 			.gte('created_at', WORDPRESS_MIGRATION_DATE)
@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		title: p.title as string,
 		excerpt: (p.excerpt as string | null) ?? null,
 		cover_image_url: (p.cover_image_url as string | null) ?? null,
-		reading_time: Math.max(1, Math.round(((p.content as string | null)?.split(/\s+/).length ?? 0) / 200))
+		reading_time: Math.max(1, Math.round(((p.word_count as number | null) ?? 0) / 200))
 	}));
 
 	return {

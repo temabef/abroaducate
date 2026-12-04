@@ -42,7 +42,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
   // Fetch related posts — only new posts (not WordPress-era), excluding current
   const { data: relatedRows } = await supabase
     .from('blog_posts')
-    .select('id, title, slug, excerpt, cover_image_url, content, published_at')
+    .select('id, title, slug, excerpt, cover_image_url, word_count, published_at')
     .eq('status', 'published')
     .lte('published_at', new Date().toISOString())
     .gte('created_at', '2025-08-17T00:00:00Z')
@@ -51,24 +51,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     .limit(4);
 
   const related = (relatedRows ?? []).map((r: any) => {
-    const wordCount = r.content?.split(/\s+/).length || 0;
-    const reading_time = Math.max(1, Math.round(wordCount / 200));
-    
-    // Smart thumbnail selection: cover_image_url first, then first image from content
-    let thumbnail_url = r.cover_image_url;
-    if (!thumbnail_url && r.content) {
-      const imageMatch = r.content.match(/!\[([^\]]*)\]\(([^)]+)\)/);
-      if (imageMatch) {
-        thumbnail_url = imageMatch[2];
-      }
-    }
+    const reading_time = Math.max(1, Math.round((r.word_count ?? 0) / 200));
 
     return {
       id: r.id,
       title: r.title,
       slug: r.slug,
       excerpt: r.excerpt,
-      thumbnail_url,
+      thumbnail_url: r.cover_image_url,
       published_at: r.published_at,
       reading_time
     };

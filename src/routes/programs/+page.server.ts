@@ -57,10 +57,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 		if (supabase) {
 			// 1. Get distinct country list once for the filter sidebar (cheap query).
 			const { data: countryRows } = await supabase
-				.from('programs')
-				.select('country')
-				.eq('is_active', true)
-				.not('country', 'is', null);
+				.from('program_countries')
+				.select('country');
 			countryOptions = [
 				...new Set((countryRows || []).map((r: any) => r.country).filter(Boolean))
 			].sort() as string[];
