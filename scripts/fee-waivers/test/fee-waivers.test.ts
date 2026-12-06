@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { FakeDb } from './fake-db.ts';
 import { applyChange, revertChange, routeStatusFromDates, sameValue, describeChange } from '../../../src/lib/server/feeWaiverUpdates/apply.ts';
-import { Fetcher, htmlToText, relevantText, quoteOnPage, parseRobots, isEduHost, siteOf, extractLinks } from '../fetcher.ts';
+import { Fetcher, htmlToText, relevantText, quoteOnPage, parseRobots, robotsAllows, isEduHost, siteOf, extractLinks } from '../fetcher.ts';
 import { cleanValue, dateInQuote, evidenceSupports, riskFor, validDate, slugify } from '../validate.ts';
 
 const HTML = `<html><head><title>x</title><style>.a{}</style><script>var fee=1</script></head><body>
@@ -37,9 +37,17 @@ test('quotes must really be on the page (tolerant of curly quotes, spacing and c
 	assert.ok(!quoteOnPage('fee', t), 'too short to count');
 });
 
-test('robots parser honours User-agent * only', () => {
-	const rules = parseRobots('User-agent: Googlebot\nDisallow: /g\n\nUser-agent: *\nDisallow: /private\nAllow: /\n');
-	assert.deepEqual(rules, ['/private']);
+test('robots.txt: User-agent * rules, wildcards, longest match', () => {
+	const rules = parseRobots('User-agent: Googlebot\nDisallow: /g\n\nUser-agent: *\nDisallow: /private\nDisallow: /*.pdf$\nDisallow: /*?q=\nAllow: /private/open\n');
+	assert.ok(robotsAllows(rules, '/admissions/fee-waivers/'), 'wildcard rules must not block everything');
+	assert.ok(robotsAllows(rules, '/g/anything'), 'Googlebot-only rule does not apply');
+	assert.ok(!robotsAllows(rules, '/private/x'));
+	assert.ok(robotsAllows(rules, '/private/open/page'), 'longer Allow wins');
+	assert.ok(!robotsAllows(rules, '/docs/form.pdf'));
+	assert.ok(robotsAllows(rules, '/docs/form.pdf.html'));
+	assert.ok(!robotsAllows(rules, '/search?q=fee'));
+	assert.ok(!robotsAllows(parseRobots('User-agent: *\nDisallow: /\n'), '/anything'));
+	assert.ok(robotsAllows(parseRobots('User-agent: *\nDisallow:\n'), '/anything'));
 });
 
 test('edu and site helpers', () => {

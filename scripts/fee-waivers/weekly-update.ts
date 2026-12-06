@@ -169,7 +169,16 @@ async function record(change: ChangeRow, eduBacked: boolean, label: string): Pro
 	const text = describeChange(change, label);
 	if (DRY_RUN) {
 		log(`  [dry-run] would ${decision}: ${text}`);
-		return decision === 'apply' ? 'applied' : 'queued';
+		if (decision === 'queue') {
+			stats.queued++;
+			queuedChanges.push({ text, reason: reason ?? '' });
+			return 'queued';
+		}
+		if (change.action !== 'reverify' && change.action !== 'close_route') {
+			stats.applied++;
+			appliedChanges.push({ text, url: change.evidence_url });
+		}
+		return 'applied';
 	}
 
 	// A newer proposal for the same fields replaces an older pending one.
@@ -397,9 +406,20 @@ async function checkEntry(
 	const needsLlm = changed.length > 0 || (hasClosed && staleLlm);
 	const citedOk = okPages.some((p) => p.url === normaliseUrl(entry.official_source_url));
 
+	const why = (f: FetchedPage) =>
+		f.error === 'blocked by robots.txt'
+			? 'the site asks bots not to read this page'
+			: f.status === 403
+				? 'the site refused automated requests (HTTP 403)'
+				: f.error ?? 'unknown error';
+	// Blocked pages stay blocked: mention them the first week, then every 4th week, not every summary.
+	const remind = failed.length > 0 && (storedSources.get(failed[0].url)?.consecutive_failures ?? 0) % 4 === 0;
 	if (!okPages.length) {
-		problems.push(`${label}: could not read any source page (${failed.map((f) => f.error).join(', ')})`);
+		if (remind) problems.push(`${label}: not checked, ${why(failed[0])}. Check ${failed[0].url} by hand.`);
 		return;
+	}
+	if (failed.length && remind) {
+		problems.push(`${label}: ${failed.length} of ${pages.length} pages not readable (${why(failed[0])}: ${failed[0].url}); checked the rest`);
 	}
 
 	if (!needsLlm) {
@@ -919,7 +939,6 @@ async function main() {
 		const changedNow = page.ok && prev?.content_hash && prev.content_hash !== page.hash;
 		if (changedNow) stats.pages_changed++;
 		const failures = page.ok ? 0 : (prev?.consecutive_failures ?? 0) + 1;
-		if (!page.ok && failures >= 3) problems.push(`${url} has failed ${failures} weeks in a row (${page.error})`);
 		if (DRY_RUN) continue;
 		const keepOldHash = failedLlmUrls.has(url);
 		const row: Record<string, unknown> = {

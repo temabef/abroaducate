@@ -29,7 +29,7 @@ export interface FetcherOptions {
 
 export class Fetcher {
 	private lastHit = new Map<string, number>();
-	private robots = new Map<string, string[]>();
+	private robots = new Map<string, RobotsRule[]>();
 	private cache = new Map<string, Promise<FetchedPage>>();
 	private opts: FetcherOptions;
 	fetchCount = 0;
@@ -68,7 +68,7 @@ export class Fetcher {
 			}
 			this.robots.set(u.host, rules);
 		}
-		return !rules.some((prefix) => prefix && u.pathname.startsWith(prefix));
+		return robotsAllows(rules, u.pathname + u.search);
 	}
 
 	private async fetchPage(url: string): Promise<FetchedPage> {
@@ -152,10 +152,17 @@ async function readCapped(res: Response): Promise<Buffer> {
 	return Buffer.concat(chunks);
 }
 
-/** Disallow prefixes for User-agent: * (simple, conservative parser). */
-export function parseRobots(txt: string): string[] {
-	const out: string[] = [];
-	let applies = false;
+export interface RobotsRule {
+	allow: boolean;
+	pattern: string;
+	re: RegExp;
+}
+
+/** Rules for User-agent: * (or a group naming this bot), with * and $ wildcards read the standard way (RFC 9309). */
+export function parseRobots(txt: string): RobotsRule[] {
+	const generic: RobotsRule[] = [];
+	const own: RobotsRule[] = [];
+	let groups: string[] = [];
 	let sawRule = false;
 	for (const raw of txt.split(/\r?\n/)) {
 		const line = raw.replace(/#.*/, '').trim();
@@ -165,16 +172,38 @@ export function parseRobots(txt: string): string[] {
 		const val = m[2].trim();
 		if (key === 'user-agent') {
 			if (sawRule) {
-				applies = false;
+				groups = [];
 				sawRule = false;
 			}
-			if (val === '*' || /abroaducate/i.test(val)) applies = true;
+			groups.push(val === '*' ? 'generic' : /abroaducate/i.test(val) ? 'own' : 'other');
 		} else if (key === 'disallow' || key === 'allow') {
 			sawRule = true;
-			if (applies && key === 'disallow' && val) out.push(val.replace(/\*.*$/, ''));
+			if (!val) continue; // an empty Disallow allows everything
+			const rule = { allow: key === 'allow', pattern: val, re: robotsPattern(val) };
+			if (groups.includes('own')) own.push(rule);
+			if (groups.includes('generic')) generic.push(rule);
 		}
 	}
-	return out;
+	return own.length ? own : generic;
+}
+
+function robotsPattern(p: string): RegExp {
+	const anchored = p.endsWith('$');
+	const body = (anchored ? p.slice(0, -1) : p)
+		.split('*')
+		.map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+		.join('.*');
+	return new RegExp('^' + body + (anchored ? '$' : ''));
+}
+
+/** The longest matching rule wins, Allow wins a tie, and no match means allowed. */
+export function robotsAllows(rules: RobotsRule[], pathAndQuery: string): boolean {
+	let best: RobotsRule | null = null;
+	for (const r of rules) {
+		if (!r.re.test(pathAndQuery)) continue;
+		if (!best || r.pattern.length > best.pattern.length || (r.pattern.length === best.pattern.length && r.allow)) best = r;
+	}
+	return best ? best.allow : true;
 }
 
 export function normaliseUrl(url: string): string {
