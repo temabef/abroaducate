@@ -155,7 +155,7 @@ type Decision = 'apply' | 'queue';
 function decide(risk: ChangeRow['risk'], eduBacked: boolean): { decision: Decision; reason: string | null } {
 	if (risk === 'low') return { decision: 'apply', reason: null };
 	if (MODE === 'review') return { decision: 'queue', reason: 'review mode: every fact change waits for approval' };
-	if (risk === 'high') return { decision: 'queue', reason: 'removes a waiver or rules out international applicants' };
+	if (risk === 'high') return { decision: 'queue', reason: 'would remove a waiver that is live now' };
 	if (!eduBacked) return { decision: 'queue', reason: 'evidence is not on a .edu page' };
 	return { decision: 'apply', reason: null };
 }
@@ -612,7 +612,7 @@ async function checkEntry(
 				payload: { route },
 				evidence_url: at,
 				evidence_quote: n.quote,
-				risk: route.intl_eligible === 'no' ? 'high' : 'medium',
+				risk: 'medium',
 				status: 'pending',
 				fingerprint: `add_route:${entry.id}:${slugify(String(route.title))}`
 			},
@@ -784,7 +784,7 @@ async function discoverNewSchools(schools: any[], extraCandidates: { name: strin
 				payload,
 				evidence_url: page.finalUrl,
 				evidence_quote: routes[0] ? (r.routes.find((x: any) => x.title === routes[0].title)?.quote ?? null) : null,
-				risk: payload.entry.intl_eligible === 'no' ? 'high' : 'medium',
+				risk: 'medium',
 				status: 'pending',
 				fingerprint: `add_school:${schoolSlug}:${unitSlug}:${cycleYear.value}`
 			},

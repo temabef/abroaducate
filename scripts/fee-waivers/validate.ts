@@ -66,7 +66,6 @@ export function evidenceSupports(field: string, value: unknown, quote: string): 
 }
 
 export function riskFor(field: string, value: unknown): ChangeRow['risk'] {
-	if (field === 'intl_eligible' && value === 'no') return 'high';
 	if ((field === 'headline_type' || field === 'waiver_type') && value === 'none') return 'high';
 	return 'medium';
 }

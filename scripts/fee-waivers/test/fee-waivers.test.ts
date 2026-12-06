@@ -76,7 +76,8 @@ test('value cleaning and evidence', () => {
 	assert.ok(evidenceSupports('fee_amount', 95, 'The application fee is $95'));
 	assert.ok(!evidenceSupports('fee_amount', 90, 'The application fee is $95'));
 	assert.ok(evidenceSupports('code', 'GRAD26', 'use code grad26 at checkout'));
-	assert.equal(riskFor('intl_eligible', 'no'), 'high');
+	assert.equal(riskFor('intl_eligible', 'no'), 'medium');
+	assert.equal(riskFor('waiver_type', 'none'), 'high');
 	assert.equal(riskFor('closes_on', '2027-01-01'), 'medium');
 	assert.equal(slugify('University of Wisconsin–Milwaukee'), 'university-of-wisconsin-milwaukee');
 });
