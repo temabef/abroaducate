@@ -112,3 +112,6 @@ static/blog_flowchart_infographic.svg
 static/blog_platform_radar_mockup.svg
 static/blog_timeline_graphic.svg
 
+
+# Subscriber exports (personal data, never commit)
+email-list-export*.csv
