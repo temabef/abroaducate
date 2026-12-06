@@ -34,7 +34,6 @@
 					<div class="footer-col-title">Platform</div>
 					<a href="/programs" class="footer-link">Find Programs</a>
 					<a href="/scholarships" class="footer-link">Scholarships</a>
-					<a href="/fee-waivers" class="footer-link">Application Fee Waivers</a>
 					<a href="/toolkit" class="footer-link font-semibold text-orange-600">Relocation Toolkit</a>
 					<a href="https://abroaducate.studyoverseas.ai" target="_blank" rel="noopener noreferrer" class="footer-link">Free IELTS & GRE Prep</a>
 					<a href="/dashboard" class="footer-link">Dashboard</a>
@@ -42,6 +41,7 @@
 				<div class="footer-col">
 					<div class="footer-col-title">Resources</div>
 					<a href="/blog" class="footer-link">Blog & Guides</a>
+					<a href="/fee-waivers" class="footer-link">Application Fee Waivers</a>
 					<a href="/blog/german-blocked-account-expatrio-fintiba-guide-2026" class="footer-link">German Blocked Account 2026</a>
 					<a href="/pricing" class="footer-link">Why We Are 100% Free</a>
 					<a href="/privacy" class="footer-link">Privacy Policy</a>
