@@ -230,6 +230,20 @@
         </a>
       {/if}
       
+      {#if permissions.canManageContent}
+        <a href="/admin/fee-waivers" class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 flex items-center">
+          <div class="flex-shrink-0 bg-amber-100 rounded-full p-2 mr-3">
+            <svg class="h-5 w-5 text-amber-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-medium text-gray-900">Fee waiver updates</h3>
+            <p class="text-xs text-gray-500 mt-1">Approve, reject or undo the weekly job's changes</p>
+          </div>
+        </a>
+      {/if}
+
       {#if permissions.canManageAdmins}
         <a href="/admin/settings" class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 flex items-center">
           <div class="flex-shrink-0 bg-purple-100 rounded-full p-2 mr-3">
