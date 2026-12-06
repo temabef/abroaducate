@@ -61,7 +61,7 @@ function goToPrograms() {
 <SEO
 	title="Abroaducate — Study in Europe Tuition-Free | Scholarships & Guides"
 	description="Find 2,500+ tuition-free and affordable degree programs in Europe, the latest fully funded scholarships, and step-by-step guides for visas, blocked accounts and relocation. 100% free."
-	canonical="https://abroaducate.com/"
+	canonical="https://www.abroaducate.com/"
 />
 
 <!-- ═══ HERO ═══ -->

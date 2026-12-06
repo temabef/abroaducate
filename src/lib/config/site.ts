@@ -1,8 +1,12 @@
+/** The one canonical origin. Every canonical, sitemap entry and redirect points here. */
+export const SITE_URL = 'https://www.abroaducate.com';
+export const SITE_HOST = 'www.abroaducate.com';
+
 export const siteConfig = {
   name: 'AbroadUcate',
   description: 'Your AI-powered study abroad companion',
-  url: 'https://abroaducate.com',
-  ogImage: 'https://abroaducate.com/og.jpg',
+  url: SITE_URL,
+  ogImage: `${SITE_URL}/og.jpg`,
   links: {
     twitter: 'https://twitter.com/abroaducate',
     github: 'https://github.com/abroaducate'
@@ -20,7 +24,7 @@ export function getBaseUrl(): string {
     // Explicit production check
     if (hostname === 'abroaducate.com' || hostname === 'www.abroaducate.com') {
       console.log('✅ Production domain detected, using production URL');
-      return 'https://abroaducate.com';
+      return SITE_URL;
     }
     
     // Explicit localhost check
@@ -36,7 +40,7 @@ export function getBaseUrl(): string {
   
   // Server-side fallback
   const envUrl = process.env.PUBLIC_SITE_URL;
-  const fallbackUrl = envUrl || 'https://abroaducate.com';
+  const fallbackUrl = envUrl || SITE_URL;
   console.log('🖥️ Server-side getBaseUrl:', fallbackUrl);
   return fallbackUrl;
 }
@@ -44,7 +48,7 @@ export function getBaseUrl(): string {
 // Get base URL for development vs production
 export function getDevelopmentBaseUrl(): string {
   if (typeof window !== 'undefined') return window.location.origin;
-  return process.env.PUBLIC_SITE_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:5173' : 'https://abroaducate.com');
+  return process.env.PUBLIC_SITE_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:5173' : SITE_URL);
 }
 
 // Get email base URL (use current environment for email links)

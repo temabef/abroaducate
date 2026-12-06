@@ -606,7 +606,7 @@
 <SEO
   title="Scholarships 2026–2027 for International Students | Abroaducate"
   description="Browse fully funded and partial scholarships for international students — Master's, PhD and undergraduate funding in Europe and worldwide, updated daily with deadlines."
-  canonical="https://abroaducate.com/scholarships"
+  canonical="https://www.abroaducate.com/scholarships"
 />
 
 <div class="discovery-layout">

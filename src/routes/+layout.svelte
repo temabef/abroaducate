@@ -7,6 +7,8 @@
 	import SiteFooter from '$lib/components/SiteFooter.svelte';
 	import SupportChat from '$lib/components/SupportChat.svelte';
 	import { getAffiliatePartner } from '$lib/utils/affiliateLinks';
+	import { toCanonical } from '$lib/utils/canonical';
+	import { page } from '$app/state';
     import { analytics } from '$lib/utils/posthog';
     import { subscriptionState } from '$lib/stores/subscription';
 
@@ -147,6 +149,14 @@
 		return () => subscription.unsubscribe();
 	});
 </script>
+
+<svelte:head>
+	<!-- One self-referencing canonical per page, always on https://www.abroaducate.com -->
+	{#if !page.error}
+		<link rel="canonical" href={toCanonical(page.url.pathname)} />
+	{/if}
+</svelte:head>
+
 
 <Navbar {data} />
 
