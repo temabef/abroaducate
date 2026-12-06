@@ -21,8 +21,8 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-  // Always the canonical apex domain, even if requested via www or a preview host.
-  const baseUrl = 'https://abroaducate.com';
+  // Always the canonical www host, even if requested via the apex domain or a preview host.
+  const baseUrl = 'https://www.abroaducate.com';
   const supabase = locals.supabase;
   
   // Static pages with their priorities and change frequencies

@@ -6,13 +6,13 @@ export async function load({ url }: { url: URL }) {
   // Handle old WordPress scholarship URLs
   if (path.startsWith('/scholarship/')) {
     const slug = path.replace('/scholarship/', '');
-    throw redirect(307, `/scholarships/${slug}`);
+    throw redirect(301, `/scholarships/${slug}`);
   }
 
   // Handle old blog URLs
   if (path.match(/^\/(\d{4})\/(\d{2})\/(\d{2})\/(.+)$/)) {
     const slug = path.split('/').pop();
-    throw redirect(307, `/blog/${slug}`);
+    throw redirect(301, `/blog/${slug}`);
   }
 
   // Handle old page URLs - only include routes that actually exist
@@ -39,7 +39,7 @@ export async function load({ url }: { url: URL }) {
   };
   
   if (pageRedirects[path]) {
-    throw redirect(307, pageRedirects[path]);
+    throw redirect(301, pageRedirects[path]);
   }
 
   // If no match, throw 404

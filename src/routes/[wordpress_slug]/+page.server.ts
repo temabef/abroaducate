@@ -151,7 +151,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			seo: {
 				title: post.title,
 				description: post.excerpt || post.title,
-				canonicalUrl: `https://abroaducate.com/${slug}`,
+				canonicalUrl: `https://www.abroaducate.com/${slug}`,
 				type: 'article'
 			}
 		};

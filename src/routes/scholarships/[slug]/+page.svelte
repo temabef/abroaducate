@@ -804,7 +804,7 @@
     const base = d || `${decodeHtmlEntities(scholarship.title)} — eligibility, benefits and how to apply.`;
     return (base.length > 150 - deadline.length ? base.slice(0, 147 - deadline.length).trimEnd() + '…' : base) + deadline;
   })()}
-  canonical={`https://abroaducate.com/scholarships/${scholarship.id}`}
+  canonical={`https://www.abroaducate.com/scholarships/${scholarship.id}`}
 />
 
 <div class="min-h-screen bg-slate-50 pt-20 pb-12">

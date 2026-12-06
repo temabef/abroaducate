@@ -4,6 +4,8 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import type { Handle } from '@sveltejs/kit'
 import { BLOG_REDIRECTS } from '$lib/config/blogRedirects'
+import { legacyRedirect } from '$lib/config/legacyRedirects'
+import { SITE_URL, SITE_HOST } from '$lib/config/site'
 
 // Disable SSL verification in development (fix for Windows localhost)
 if (process.env.NODE_ENV !== 'production') {
@@ -11,14 +13,24 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
-  // One canonical host: send www traffic to the apex domain so Google doesn't index duplicates.
-  if (event.url.hostname === 'www.abroaducate.com') {
-    const target = new URL(event.url);
-    target.hostname = 'abroaducate.com';
+  // One canonical host: https://www.abroaducate.com. Send the apex domain (and any
+  // plain-http request that reaches the Worker) there with a 301, keeping path and query.
+  // A Cloudflare Redirect Rule does the same at the edge for static files too.
+  // /api/ is left alone so webhooks still configured on the apex domain keep working
+  // (many senders don't follow redirects, and robots.txt keeps /api/ out of the index).
+  const wrongHost = event.url.hostname === 'abroaducate.com' || (event.url.hostname === SITE_HOST && event.url.protocol === 'http:');
+  if (wrongHost && !event.url.pathname.startsWith('/api/')) {
+    const target = new URL(event.url.pathname + event.url.search, SITE_URL);
     return new Response(null, {
       status: event.request.method === 'GET' || event.request.method === 'HEAD' ? 301 : 308,
       headers: { location: target.toString() }
     });
+  }
+
+  // Old WordPress URLs (taxonomies, ?p= links, dated permalinks, retired pages).
+  const legacyTarget = legacyRedirect(event.url);
+  if (legacyTarget) {
+    return new Response(null, { status: 301, headers: { location: legacyTarget } });
   }
 
   // Paid plans were removed — send old subscription/billing URLs somewhere useful.

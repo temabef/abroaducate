@@ -1,8 +1,9 @@
 import type { RequestHandler } from '@sveltejs/kit';
+import { SITE_URL } from '$lib/config/site';
 
-export const GET: RequestHandler = async ({ url, locals }) => {
+export const GET: RequestHandler = async ({ locals }) => {
   const supabase = locals.supabase;
-  const origin = url.origin;
+  const origin = SITE_URL;
 
   const { data: posts } = await supabase
     .from('blog_posts')

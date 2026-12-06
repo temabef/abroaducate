@@ -35,7 +35,7 @@ Allow: /privacy
 Allow: /terms
 
 # Sitemap location
-Sitemap: https://abroaducate.com/sitemap.xml
+Sitemap: https://www.abroaducate.com/sitemap.xml
 
 # Crawl-delay to be respectful to server resources
 Crawl-delay: 1 
