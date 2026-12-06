@@ -14,7 +14,7 @@
 //      verified quote on a .edu page and queues the rest in /admin/fee-waivers; 'review' queues all.
 //   6. Logs every change in fee_waiver_changes (with undo data) and emails a summary.
 //
-// Env: SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY (required); PUBLIC_SUPABASE_URL, CUSTOMER_IO_API_KEY,
+// Env: SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY (required); PUBLIC_SUPABASE_URL, CUSTOMER_IO_API_KEY,
 // FEE_WAIVER_REPORT_EMAIL, FEE_WAIVER_PUBLISH_MODE, FEE_WAIVER_MODEL, FEE_WAIVER_MAX_LLM_CALLS,
 // FEE_WAIVER_MAX_FETCHES, FEE_WAIVER_MAX_NEW_SCHOOLS (optional).
 
@@ -44,7 +44,7 @@ const FORCE = args.has('--force') || process.env.FEE_WAIVER_FORCE === 'true';
 const ONLY = argVal('only') || process.env.FEE_WAIVER_ONLY || '';
 const DISCOVERY = !args.has('--no-discovery') && process.env.FEE_WAIVER_DISCOVERY !== 'false';
 const MODE = (process.env.FEE_WAIVER_PUBLISH_MODE || 'edu').toLowerCase() === 'review' ? 'review' : 'edu';
-const MODEL = process.env.FEE_WAIVER_MODEL || 'gpt-5-mini';
+const MODEL = process.env.FEE_WAIVER_MODEL || 'claude-opus-5-5';
 const MAX_LLM = Number(process.env.FEE_WAIVER_MAX_LLM_CALLS || 120);
 const MAX_FETCHES = Number(process.env.FEE_WAIVER_MAX_FETCHES || 400);
 const MAX_NEW_SCHOOLS = Number(process.env.FEE_WAIVER_MAX_NEW_SCHOOLS || 5);
@@ -52,21 +52,21 @@ const RECHECK_CLOSED_AFTER_DAYS = 28;
 const SITE = 'https://www.abroaducate.com';
 const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || 'https://yiubrielkgrzcwdabepp.supabase.co';
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const OPENAI_KEY = process.env.OPENAI_API_KEY || '';
+const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || '';
 const REPORT_TO = process.env.FEE_WAIVER_REPORT_EMAIL || 'hello@abroaducate.com';
 
 
 const log = (msg: string) => console.log(msg);
 const today = isoToday();
 
-if (!SERVICE_KEY || !OPENAI_KEY) {
-	console.error('Missing SUPABASE_SERVICE_ROLE_KEY or OPENAI_API_KEY. Add them as GitHub repository secrets.');
+if (!SERVICE_KEY || !ANTHROPIC_KEY) {
+	console.error('Missing SUPABASE_SERVICE_ROLE_KEY or ANTHROPIC_API_KEY. Add them as GitHub repository secrets.');
 	process.exit(1);
 }
 
 const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const fetcher = new Fetcher({ minHostIntervalMs: 3000, maxFetches: MAX_FETCHES, log });
-const llm = new Llm({ apiKey: OPENAI_KEY, model: MODEL, maxCalls: MAX_LLM, log });
+const llm = new Llm({ apiKey: ANTHROPIC_KEY, model: MODEL, maxCalls: MAX_LLM, log });
 
 const stats = {
 	routes_closed: 0,

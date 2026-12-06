@@ -57,6 +57,7 @@
 		"wrangler": "^3.112.0"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.17.0",
 		"@fortawesome/free-brands-svg-icons": "^6.7.2",
 		"@fortawesome/free-solid-svg-icons": "^6.7.2",
 		"@google-cloud/vision": "^5.3.3",

@@ -17,7 +17,7 @@ request, so data changes go live at once, with no PR or deploy. Only code change
      compares page and record and proposes changes. Each proposed value needs a quote that must appear
      verbatim on the fetched page, and dates, fees and codes must appear in that quote. Anything that fails
      these checks is dropped.
-4. **Finds new schools.** One OpenAI web search for US `.edu` fee waiver pages not in the database (max 5
+4. **Finds new schools.** One Claude web search for US `.edu` fee waiver pages not in the database (max 5
    new schools a run), then the same quote-checked extraction.
 5. **Publishes or queues** (`FEE_WAIVER_PUBLISH_MODE`):
    - `edu` (default, chosen 2026-12-06): changes backed by a verified quote on a `.edu` page go live.
@@ -46,11 +46,11 @@ GitHub → repo Settings → Secrets and variables → Actions:
 | Secret | Where to copy it from |
 | --- | --- |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → service_role |
-| `OPENAI_API_KEY` | Same key the site uses (Cloudflare → Workers → abroaducate → Settings → Variables), or platform.openai.com |
+| `ANTHROPIC_API_KEY` | Claude Console (platform.claude.com) → API Keys → Create key |
 | `CUSTOMER_IO_API_KEY` | Same as the Cloudflare variable of that name (Customer.io App API key) |
 
 Optional repository **variables**: `FEE_WAIVER_REPORT_EMAIL` (defaults to the site's from address),
-`FEE_WAIVER_PUBLISH_MODE` (`edu` or `review`), `FEE_WAIVER_MODEL` (default `gpt-5-mini`),
+`FEE_WAIVER_PUBLISH_MODE` (`edu` or `review`), `FEE_WAIVER_MODEL` (default `claude-opus-5-5`),
 `FEE_WAIVER_MAX_NEW_SCHOOLS` (default 5, 0 turns new-school search off).
 
 Then run `supabase/migrations/20261207000001_fee_waiver_auto_updates.sql` in the Supabase SQL editor.
@@ -60,5 +60,12 @@ Then run `supabase/migrations/20261207000001_fee_waiver_auto_updates.sql` in the
 Actions → Fee waiver weekly update → Run workflow. Tick **dry run** to see what it would do without
 writing anything. `only` limits a run to one school slug.
 
-Locally: `SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… node scripts/fee-waivers/weekly-update.ts --dry-run`.
+Locally: `SUPABASE_SERVICE_ROLE_KEY=… ANTHROPIC_API_KEY=… node scripts/fee-waivers/weekly-update.ts --dry-run`.
 Tests: `npm run test:fee-waivers`.
+
+## Model
+
+Claude (`claude-opus-5-5` by default) with medium effort. Requests opt into server-side refusal fallbacks
+(`fallbacks: "default"`), so a rare safety decline is retried on a fallback model in the same call. Rough cost:
+a full re-check of ~25 entries plus one search is about $1 to $3; weeks where pages are unchanged cost almost
+nothing, because unchanged pages skip the model.
