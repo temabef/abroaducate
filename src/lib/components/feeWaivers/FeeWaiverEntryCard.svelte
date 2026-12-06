@@ -47,8 +47,8 @@
 </script>
 
 <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-	<header class="flex flex-wrap items-start justify-between gap-3">
-		<div class="min-w-0">
+	<header class="flex items-start justify-between gap-3">
+		<div class="min-w-0 flex-1">
 			{#if showSchool}
 				<h3 class="text-lg font-bold leading-snug text-slate-900">
 					<a href={schoolHref(entry.school)} class="hover:text-orange-600">{entry.school.name}</a>
@@ -65,7 +65,7 @@
 					{levels} · {entry.entry_cycle}
 				</p>{/if}
 		</div>
-		<div class="text-right">
+		<div class="shrink-0 text-right">
 			<div class="text-xl font-extrabold text-slate-900">{formatFee(entry)}</div>
 			<div class="text-xs text-slate-500">application fee</div>
 		</div>
