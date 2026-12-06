@@ -1,0 +1,62 @@
+name: Fee waiver weekly update
+
+# Keeps the fee waiver database current with no PRs or deploys: the job writes to Supabase and the
+# /fee-waivers pages read Supabase live. See scripts/fee-waivers/README.md.
+
+on:
+  schedule:
+    # Mondays 05:00 UTC (06:00 Prague in winter, 07:00 in summer)
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: check everything, write nothing, send no email'
+        type: boolean
+        default: false
+      force:
+        description: 'Run again even if this week already ran'
+        type: boolean
+        default: false
+      only:
+        description: 'Only this school (slug, e.g. duke-university). Leave empty for all.'
+        type: string
+        default: ''
+
+concurrency:
+  group: fee-waiver-weekly-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Self-test
+        run: npm run test:fee-waivers
+
+      - name: Update fee waivers
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CUSTOMER_IO_API_KEY: ${{ secrets.CUSTOMER_IO_API_KEY }}
+          FEE_WAIVER_REPORT_EMAIL: ${{ vars.FEE_WAIVER_REPORT_EMAIL }}
+          FEE_WAIVER_PUBLISH_MODE: ${{ vars.FEE_WAIVER_PUBLISH_MODE || 'edu' }}
+          FEE_WAIVER_MODEL: ${{ vars.FEE_WAIVER_MODEL }}
+          FEE_WAIVER_MAX_NEW_SCHOOLS: ${{ vars.FEE_WAIVER_MAX_NEW_SCHOOLS }}
+          FEE_WAIVER_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          FEE_WAIVER_FORCE: ${{ inputs.force && 'true' || 'false' }}
+          FEE_WAIVER_ONLY: ${{ inputs.only }}
+        run: node scripts/fee-waivers/weekly-update.ts
