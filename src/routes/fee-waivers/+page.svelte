@@ -19,10 +19,10 @@
 	<FeeWaiverHero
 		eyebrow="{schoolCount} schools checked against official pages"
 		title="Application Fee Waivers 2027"
-		subtitle="Which universities let international master's and PhD applicants apply for free, how to get the waiver, and when each one was last verified."
+		subtitle="Universities that let international master's and PhD applicants apply for free."
 	/>
 
-	<main class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+	<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
 		<nav class="mb-6 flex flex-wrap gap-2 text-sm" aria-label="Countries">
 			<span class="rounded-full bg-slate-900 px-3 py-1 font-semibold text-white">All countries</span
 			>
@@ -34,32 +34,22 @@
 				>
 			{/each}
 			<span class="rounded-full border border-dashed border-slate-300 px-3 py-1 text-slate-500"
-				>UK, Canada and Europe coming soon</span
+				>UK, Canada and Europe soon</span
 			>
 		</nav>
 
 		<FeeWaiverDirectory entries={data.entries} today={data.today} />
 
-		<section
-			class="mt-12 rounded-2xl border border-slate-200 bg-white p-6 text-[15px] leading-relaxed text-slate-700"
-		>
-			<h2 class="mb-2 text-lg font-bold text-slate-900">How this list stays current</h2>
-			<p>
-				Every entry links to the university's own page and shows the date we last checked it.
-				Entries are re-checked at least every six months, and sooner when an event or waiver window
-				closes. Waivers change often and many are set by individual departments, so always confirm
-				on the official page before you pay. If you spot a change, please
-				<a href="/fee-waivers/report" class="font-medium text-orange-600 hover:underline"
-					>report it</a
-				>.
-			</p>
-			<p class="mt-3">
-				Need help asking for a waiver? Use our
-				<a
-					href="/blog/how-to-request-grad-school-application-fee-waiver-email-templates"
-					class="font-medium text-orange-600 hover:underline">fee waiver request email templates</a
-				>.
-			</p>
-		</section>
+		<p class="mt-8 text-center text-sm text-slate-500">
+			Waivers change often, so confirm on the official page before you pay.
+			<a href="/fee-waivers/report" class="font-medium text-orange-600 hover:underline"
+				>Report a change</a
+			>
+			·
+			<a
+				href="/blog/how-to-request-grad-school-application-fee-waiver-email-templates"
+				class="font-medium text-orange-600 hover:underline">Waiver request email templates</a
+			>
+		</p>
 	</main>
 </div>

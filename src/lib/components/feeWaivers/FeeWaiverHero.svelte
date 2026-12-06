@@ -15,7 +15,7 @@
 	<div class="relative z-10 mx-auto max-w-3xl">
 		{#if eyebrow}
 			<div
-				class="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm font-semibold text-slate-300"
+				class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm font-semibold text-slate-300"
 			>
 				<span class="h-2 w-2 rounded-full bg-emerald-400"></span>
 				{eyebrow}
@@ -32,7 +32,7 @@
 		position: relative;
 		overflow: hidden;
 		background: #0f172a;
-		padding: 7rem 1.5rem 3rem;
+		padding: 6.5rem 1.5rem 2.25rem;
 		text-align: center;
 	}
 	.fw-hero::before {
@@ -52,7 +52,7 @@
 		margin-bottom: 0.75rem;
 	}
 	.fw-subtitle {
-		font-size: 1.075rem;
+		font-size: 1rem;
 		color: rgba(255, 255, 255, 0.72);
 	}
 </style>
