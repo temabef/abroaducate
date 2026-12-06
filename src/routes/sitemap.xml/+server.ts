@@ -1,5 +1,6 @@
 import type { RequestHandler } from './$types';
 import { COUNTRY_HUBS, FIELD_HUBS } from '$lib/config/countryHubs';
+import { FEE_WAIVER_COUNTRIES, countrySegment } from '$lib/feeWaivers';
 
 // WordPress-era posts are served at /{slug}; newer posts at /blog/{slug}.
 const WORDPRESS_MIGRATION_DATE = '2025-08-17T00:00:00Z';
@@ -33,6 +34,8 @@ export const GET: RequestHandler = async ({ locals }) => {
     { url: '/universities', priority: '0.9', changefreq: 'daily' },
     { url: '/scholarships', priority: '0.9', changefreq: 'daily' },
     { url: '/blog', priority: '0.9', changefreq: 'daily' },
+    { url: '/fee-waivers', priority: '0.9', changefreq: 'weekly' },
+    ...Object.keys(FEE_WAIVER_COUNTRIES).map((seg) => ({ url: `/fee-waivers/${seg}`, priority: '0.9', changefreq: 'weekly' })),
     { url: '/programs/category/tuition-free', priority: '0.9', changefreq: 'daily' },
     { url: '/programs/category/english-taught-masters', priority: '0.9', changefreq: 'daily' },
     { url: '/sop', priority: '0.8', changefreq: 'weekly' },
@@ -76,6 +79,26 @@ export const GET: RequestHandler = async ({ locals }) => {
   const scholarships = await fetchAll<{ id: string; updated_at: string | null }>((from, to) =>
     supabase.from('scholarships').select('id, updated_at').order('id').range(from, to)
   );
+
+  // 4. Fee waiver school pages. Schools with a blog guide redirect to that post, which is already listed above.
+  const { data: waiverSchools } = await supabase
+    .from('fee_waiver_schools')
+    .select('slug, country_code, updated_at, blog_post_slug, entries:fee_waiver_entries!inner(id)')
+    .is('blog_post_slug', null)
+    .eq('entries.status', 'published');
+
+  const feeWaiverEntries = (waiverSchools ?? [])
+    .map((s: any) => ({ seg: countrySegment(s.country_code), slug: s.slug, updated_at: s.updated_at }))
+    .filter((s) => s.seg)
+    .map(
+      (s) => `  <url>
+    <loc>${baseUrl}/fee-waivers/${s.seg}/${xmlEscape(s.slug)}</loc>
+    <lastmod>${new Date(s.updated_at || nowIso).toISOString().split('T')[0]}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`
+    )
+    .join('\n');
 
   const staticEntries = staticPages
     .map(
@@ -140,6 +163,7 @@ ${hubEntries}
 ${blogEntries}
 ${programEntries}
 ${scholarshipEntries}
+${feeWaiverEntries}
 </urlset>`;
 
   return new Response(sitemap, {

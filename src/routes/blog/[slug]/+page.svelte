@@ -3,6 +3,7 @@
   import SEO from '$lib/components/SEO.svelte';
   import BlogAdUnit from '$lib/components/BlogAdUnit.svelte';
   import AffiliateDisclosure from '$lib/components/AffiliateDisclosure.svelte';
+  import FeeWaiverStatusBox from '$lib/components/feeWaivers/FeeWaiverStatusBox.svelte';
   import { Twitter, Linkedin, Link2, ChevronRight, Calendar, Clock } from 'lucide-svelte';
   import { onMount } from 'svelte';
 
@@ -289,6 +290,10 @@
             <div class="excerpt-block">
               <p>{post.excerpt}</p>
             </div>
+          {/if}
+
+          {#if data?.feeWaiver}
+            <FeeWaiverStatusBox school={data.feeWaiver.school} entries={data.feeWaiver.entries} today={data.feeWaiver.today} />
           {/if}
 
           <!-- Article Body with In-Article Ad -->
