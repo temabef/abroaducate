@@ -2,6 +2,8 @@ import type { PageServerLoad } from './$types';
 import { error, redirect } from '@sveltejs/kit';
 import { marked } from 'marked';
 import { tagAffiliateLinks } from '$lib/utils/affiliateLinks';
+import { loadFeeWaiverStatusForPost } from '$lib/server/feeWaivers';
+import { todayIso } from '$lib/feeWaivers';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
   const supabase = locals.supabase;
@@ -39,16 +41,20 @@ export const load: PageServerLoad = async ({ params, locals }) => {
   // Simple markdown to HTML conversion
   const { html, hasAffiliateLinks } = tagAffiliateLinks(renderMarkdown(post.content || ''));
 
-  // Fetch related posts — only new posts (not WordPress-era), excluding current
-  const { data: relatedRows } = await supabase
-    .from('blog_posts')
-    .select('id, title, slug, excerpt, cover_image_url, word_count, published_at')
-    .eq('status', 'published')
-    .lte('published_at', new Date().toISOString())
-    .gte('created_at', '2025-08-17T00:00:00Z')
-    .neq('id', post.id)
-    .order('published_at', { ascending: false })
-    .limit(4);
+  // Fetch related posts — only new posts (not WordPress-era), excluding current.
+  // In parallel: the live fee waiver status box, if this post is a school's fee waiver guide.
+  const [{ data: relatedRows }, feeWaiver] = await Promise.all([
+    supabase
+      .from('blog_posts')
+      .select('id, title, slug, excerpt, cover_image_url, word_count, published_at')
+      .eq('status', 'published')
+      .lte('published_at', new Date().toISOString())
+      .gte('created_at', '2025-08-17T00:00:00Z')
+      .neq('id', post.id)
+      .order('published_at', { ascending: false })
+      .limit(4),
+    loadFeeWaiverStatusForPost(supabase, slug).catch(() => null)
+  ]);
 
   const related = (relatedRows ?? []).map((r: any) => {
     const reading_time = Math.max(1, Math.round((r.word_count ?? 0) / 200));
@@ -71,7 +77,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     },
     html,
     hasAffiliateLinks,
-    related
+    related,
+    feeWaiver: feeWaiver ? { ...feeWaiver, today: todayIso() } : null
   };
 };
 
