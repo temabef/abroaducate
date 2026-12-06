@@ -26,11 +26,11 @@
 	<FeeWaiverHero
 		eyebrow="{schoolCount} {adj} schools · {freeCount} free to apply"
 		title="{adj} Application Fee Waivers 2027"
-		subtitle="{adj} master's and PhD programs that waive the application fee, with who qualifies, how to claim it and the date each was last verified."
+		subtitle="Who waives the fee, who qualifies and how to claim it. Click any row for details."
 	/>
 
-	<main class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-		<nav class="mb-6 text-sm text-slate-500" aria-label="Breadcrumb">
+	<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+		<nav class="mb-4 text-sm text-slate-500" aria-label="Breadcrumb">
 			<a href="/fee-waivers" class="hover:text-orange-600 hover:underline">Fee waivers</a>
 			<span class="mx-1">/</span>
 			<span class="text-slate-700">{data.country.name}</span>
@@ -38,31 +38,11 @@
 
 		<FeeWaiverDirectory entries={data.entries} today={data.today} />
 
-		<section
-			class="mt-12 rounded-2xl border border-slate-200 bg-white p-6 text-[15px] leading-relaxed text-slate-700"
-		>
-			<h2 class="mb-2 text-lg font-bold text-slate-900">
-				Before you pay any {adj} application fee
-			</h2>
-			<ul class="list-disc space-y-1.5 pl-5">
-				<li>
-					Request the waiver before you submit. Most schools will not refund a fee once it is paid.
-				</li>
-				<li>
-					Use the same name and email for event registration and your application, since event
-					waivers are matched by email.
-				</li>
-				<li>
-					Many waivers are set by the department, not the graduate school. If the central page says
-					no, ask your program directly.
-				</li>
-			</ul>
-			<p class="mt-3">
-				Spotted a new waiver or a change? <a
-					href="/fee-waivers/report"
-					class="font-medium text-orange-600 hover:underline">Report it here</a
-				>.
-			</p>
-		</section>
+		<p class="mt-8 text-center text-sm text-slate-500">
+			Request the waiver before you submit: most schools won't refund a paid fee.
+			<a href="/fee-waivers/report" class="font-medium text-orange-600 hover:underline"
+				>Report a change</a
+			>
+		</p>
 	</main>
 </div>

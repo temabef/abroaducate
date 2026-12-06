@@ -206,3 +206,29 @@ export function matchesQuery(entry: FeeWaiverEntry, q: string): boolean {
 		.toLowerCase();
 	return needle.split(/\s+/).every((w) => hay.includes(w));
 }
+
+export type EntryStatus = 'free' | 'open' | 'upcoming' | 'closed' | 'none';
+
+/** One status for a whole entry, for the directory's status column. */
+export function entryStatus(entry: FeeWaiverEntry, today = todayIso()): EntryStatus {
+	if (
+		entry.headline_type === 'no_fee' ||
+		(entry.headline_type === 'automatic' && entry.intl_eligible !== 'no')
+	)
+		return 'free';
+	const windows = entry.routes
+		.filter((r) => r.waiver_type !== 'none')
+		.map((r) => routeWindow(r, today));
+	if (windows.some((w) => w === 'open' || w === 'ongoing')) return 'open';
+	if (windows.includes('upcoming')) return 'upcoming';
+	if (windows.length) return 'closed';
+	return 'none';
+}
+
+export const ENTRY_STATUS_LABELS: Record<EntryStatus, string> = {
+	free: 'Free to apply',
+	open: 'Open now',
+	upcoming: 'Opens soon',
+	closed: 'Closed this cycle',
+	none: 'No waiver'
+};
