@@ -2,17 +2,10 @@
  * Old WordPress-era URLs -> where they live now. Served as 301s from hooks.server.ts
  * (these used to sit in vercel.json, which Cloudflare never reads).
  * Keys are paths without a trailing slash.
+ * Old root-level post URLs (/{slug}) are NOT listed here: the [wordpress_slug] route
+ * already 301s them to /blog/{slug}, which is where those posts still live.
  */
 export const LEGACY_REDIRECTS: Record<string, string> = {
-	'/50-u-s-universities-with-fully-funded-scholarships-for-fall-2025': '/scholarships',
-	'/study-in-ireland-with-funded-scholarships': '/scholarships',
-	'/studying-in-the-uk-vs-usa': '/universities',
-	'/affordable-uk-universities': '/universities',
-	'/sponsorship-visa-letters': '/toolkit',
-	'/best-countries-in-europe-scholarships': '/scholarships',
-	'/u-s-schools-that-accept-hnd': '/universities',
-	'/explaining-study-gap-in-visa-interview': '/toolkit',
-	'/toefl-vs-ielts-vs-duolingo': '/blog',
 	'/scholarships-list': '/scholarships',
 	'/sitemap_index.xml': '/sitemap.xml',
 	'/apus_header-sitemap.xml': '/sitemap.xml',
