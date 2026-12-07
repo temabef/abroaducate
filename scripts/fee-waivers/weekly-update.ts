@@ -16,7 +16,7 @@
 //
 // Env: SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY (required); PUBLIC_SUPABASE_URL, CUSTOMER_IO_API_KEY,
 // FEE_WAIVER_REPORT_EMAIL, FEE_WAIVER_PUBLISH_MODE, FEE_WAIVER_MODEL, FEE_WAIVER_MAX_LLM_CALLS,
-// FEE_WAIVER_MAX_FETCHES, FEE_WAIVER_MAX_NEW_SCHOOLS (optional).
+// FEE_WAIVER_MAX_FETCHES, FEE_WAIVER_MAX_NEW_SCHOOLS, FEE_WAIVER_MAX_NEW_ROUTES (optional).
 
 import { appendFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
@@ -48,6 +48,7 @@ const MODEL = process.env.FEE_WAIVER_MODEL || 'claude-opus-5-5';
 const MAX_LLM = Number(process.env.FEE_WAIVER_MAX_LLM_CALLS || 120);
 const MAX_FETCHES = Number(process.env.FEE_WAIVER_MAX_FETCHES || 400);
 const MAX_NEW_SCHOOLS = Number(process.env.FEE_WAIVER_MAX_NEW_SCHOOLS || 5);
+const MAX_NEW_ROUTES = Number(process.env.FEE_WAIVER_MAX_NEW_ROUTES || 3);
 const RECHECK_CLOSED_AFTER_DAYS = 28;
 const SITE = 'https://www.abroaducate.com';
 const SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL || 'https://yiubrielkgrzcwdabepp.supabase.co';
@@ -394,7 +395,12 @@ Return JSON only:
  "ended_routes": [{"route_id": string, "quote": string, "source_url": string}],
  "new_routes": [{"waiver_type": string, "title": string, "eligibility": string|null, "intl_eligible": string, "how_to_get": string|null, "code": string|null, "event_name": string|null, "event_url": string|null, "opens_on": string|null, "closes_on": string|null, "apply_by": string|null, "deadline_rule": string|null, "limit_note": string|null, "quote": string, "source_url": string}],
  "notes": string}
-"new_routes" are ways to avoid the fee for this unit that the record does not list yet. Titles are short (max 8 words). Use empty arrays when nothing changed.`;
+"new_routes" are ways to avoid the fee for this unit that the record does not list yet. Titles are short (max 8 words). Use empty arrays when nothing changed.
+ROUTE RULES (keep the list short and useful to a reader):
+- One route per distinct way to get the fee waived. When a page lists several service or partner programs together (AmeriCorps, Peace Corps, Teach For America, McNair, PPIA, Leadership Alliance, military, alumni and so on), make ONE route for the group and name the programs in "eligibility". Military or veteran waivers may be their own route only if the page treats them separately.
+- Never add a route that an existing route already covers, even under a different name or inside another route's eligibility text.
+- If the unit already waives the fee for all applicants, do not add narrower routes for the same unit and cycle.
+- Titles name the waiver plainly (for example "Need-based fee waiver", "Virtual open house waiver"). No vague titles such as "Program-specific waiver categories"; skip a route you cannot describe concretely.`;
 
 /** Finds which fetched page a quote is really on; returns its URL or null. */
 function locateQuote(quote: string, preferred: string | undefined, pages: FetchedPage[]): string | null {
@@ -614,8 +620,13 @@ async function checkEntry(
 		queuedOrApplied++;
 	}
 
-	// New routes
+	// New routes (capped per entry per run, so one noisy page can't flood a school's listing)
+	let newRoutes = 0;
 	for (const n of Array.isArray(result?.new_routes) ? result.new_routes : []) {
+		if (newRoutes >= MAX_NEW_ROUTES) {
+			log(`  skipped extra new route for ${label}: ${n?.title} (limit ${MAX_NEW_ROUTES} per run)`);
+			continue;
+		}
 		const route: Record<string, unknown> = {};
 		let valid = WAIVER_TYPES.includes(n?.waiver_type) && n.waiver_type !== 'none' && typeof n?.title === 'string' && n.title.trim();
 		for (const f of ROUTE_FIELDS) {
@@ -653,6 +664,7 @@ async function checkEntry(
 			label
 		);
 		queuedOrApplied++;
+		newRoutes++;
 	}
 
 	if (!DRY_RUN) {
@@ -698,7 +710,13 @@ Return JSON only:
  "school": {"name": string, "aliases": string[], "region": string|null, "city": string|null},
  "entry": {"unit_name": string, "degree_levels": string[], "entry_cycle": string, "cycle_year": number, "fee_amount": number|null, "fee_currency": "USD", "fee_notes": string|null, "headline_type": string, "intl_eligible": string, "summary": string, "fee_quote": string|null},
  "routes": [{"waiver_type": string, "title": string, "eligibility": string|null, "intl_eligible": string, "how_to_get": string|null, "code": string|null, "event_name": string|null, "event_url": string|null, "opens_on": string|null, "closes_on": string|null, "apply_by": string|null, "deadline_rule": string|null, "limit_note": string|null, "quote": string}]}
-unit_name is the admitting unit, e.g. "Graduate School" or "College of Engineering".`;
+unit_name is the admitting unit, e.g. "Graduate School" or "College of Engineering".
+Titles are short (max 8 words).
+ROUTE RULES (keep the list short and useful to a reader):
+- One route per distinct way to get the fee waived. When a page lists several service or partner programs together (AmeriCorps, Peace Corps, Teach For America, McNair, PPIA, Leadership Alliance, military, alumni and so on), make ONE route for the group and name the programs in "eligibility". Military or veteran waivers may be their own route only if the page treats them separately.
+- Never add a route that an existing route already covers, even under a different name or inside another route's eligibility text.
+- If the unit already waives the fee for all applicants, do not add narrower routes for the same unit and cycle.
+- Titles name the waiver plainly (for example "Need-based fee waiver", "Virtual open house waiver"). No vague titles such as "Program-specific waiver categories"; skip a route you cannot describe concretely.`;
 
 async function discoverNewSchools(schools: any[], extraCandidates: { name: string; url: string }[]) {
 	const knownSites = new Set<string>();

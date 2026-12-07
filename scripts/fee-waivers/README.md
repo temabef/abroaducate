@@ -53,7 +53,7 @@ GitHub → repo Settings → Secrets and variables → Actions:
 
 Optional repository **variables**: `FEE_WAIVER_REPORT_EMAIL` (defaults to the site's from address),
 `FEE_WAIVER_PUBLISH_MODE` (`edu` or `review`), `FEE_WAIVER_MODEL` (default `claude-opus-5-5`),
-`FEE_WAIVER_MAX_NEW_SCHOOLS` (default 5, 0 turns new-school search off).
+`FEE_WAIVER_MAX_NEW_SCHOOLS` (default 5, 0 turns new-school search off), `FEE_WAIVER_MAX_NEW_ROUTES` (default 3 new routes per school unit per run; related service and partner programs are grouped into one route).
 
 Then run `supabase/migrations/20261207000001_fee_waiver_auto_updates.sql` in the Supabase SQL editor.
 
