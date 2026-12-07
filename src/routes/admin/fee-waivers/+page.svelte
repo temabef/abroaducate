@@ -150,11 +150,11 @@
 	<section class="space-y-2">
 		<h2 class="text-lg font-semibold text-gray-900">Weekly runs</h2>
 		{#if !data.runs.length}
-			<p class="text-sm text-gray-500">The job has not run yet.</p>
+			<p class="text-sm text-gray-500">No live run yet. Dry runs are not saved here; their results only appear in the GitHub Actions run summary.</p>
 		{/if}
 		<div class="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white text-sm">
-			{#each data.runs as r (r.id)}
-				<details class="px-4 py-2.5">
+			{#each data.runs as r, i (r.id)}
+				<details class="px-4 py-2.5" open={i === 0}>
 					<summary class="cursor-pointer">
 						<span class="font-medium">{when(r.started_at)}</span>
 						<span class="ml-2 rounded px-1.5 py-0.5 text-xs {r.status === 'completed' ? 'bg-green-100 text-green-800' : r.status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100'}">{r.status}</span>

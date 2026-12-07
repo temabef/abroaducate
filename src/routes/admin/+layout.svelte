@@ -184,6 +184,10 @@
               <span class="mr-2">🌍</span>
               <span>Universities</span>
             </a>
+            <a href="/admin/fee-waivers" class="flex items-center px-4 py-2 hover:bg-gray-700 {$page.url.pathname.startsWith('/admin/fee-waivers') ? 'bg-gray-700' : ''}">
+              <span class="mr-2">🎟️</span>
+              <span>Fee Waivers</span>
+            </a>
           {/if}
           
           {#if permissions.canAccessAnalytics}
