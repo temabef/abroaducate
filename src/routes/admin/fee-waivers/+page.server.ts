@@ -46,6 +46,31 @@ async function labels(db: App.Locals['supabaseServiceRole'], rows: any[]) {
 	});
 }
 
+type LookItem = { label: string; reason: string; url: string | null; partly: boolean };
+
+/** The latest live run's "Needs a look" lines, made readable: who, what went wrong, which page to open. */
+function needsLook(run: any): LookItem[] {
+	if (!run) return [];
+	let lines: string[] = Array.isArray(run.stats?.problems) ? run.stats.problems : [];
+	if (!lines.length && typeof run.summary_text === 'string') {
+		// Older runs only kept the text summary: take the "- " lines under "Needs a look".
+		const part = run.summary_text.split(/\nNeeds a look\n/)[1] ?? '';
+		lines = part.split('\n').filter((l: string) => l.startsWith('- ')).map((l: string) => l.slice(2));
+	}
+	return lines.map((line) => {
+		const url = line.match(/https?:\/\/[^\s);]+/)?.[0] ?? null;
+		const cut = line.indexOf(': ');
+		const label = cut > 0 ? line.slice(0, cut) : line;
+		let reason = cut > 0 ? line.slice(cut + 2) : '';
+		const partly = /checked the rest/.test(reason);
+		if (/refused automated requests|HTTP 40[35]/.test(reason)) reason = 'The school\u2019s site blocks automated checks.';
+		else if (/application\/pdf/.test(reason)) reason = 'One page is a PDF, which the job can\u2019t read.';
+		else if (/fetch failed|HTTP 5\d\d/.test(reason)) reason = 'The page didn\u2019t load this week.';
+		else reason = reason.replace(url ?? '', '').replace(/\(\s*\)|Check\s+by hand\.?/g, '').trim();
+		return { label, reason, url, partly };
+	});
+}
+
 export const load: PageServerLoad = async ({ locals }) => {
 	await requireAdmin(locals);
 	const db = locals.supabaseServiceRole;
@@ -58,14 +83,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.neq('action', 'reverify')
 			.order('created_at', { ascending: false })
 			.limit(60),
-		db.from('fee_waiver_update_runs').select('*').order('started_at', { ascending: false }).limit(8)
+		db.from('fee_waiver_update_runs').select('started_at, status, stats, summary_text').eq('dry_run', false).order('started_at', { ascending: false }).limit(1)
 	]);
 	const missingTables = [pending.error, recent.error, runs.error].some((e) => e && /does not exist|schema cache/i.test(e.message));
 	return {
 		missingTables,
 		pending: await labels(db, pending.data ?? []),
 		recent: await labels(db, recent.data ?? []),
-		runs: runs.data ?? []
+		lastRun: runs.data?.[0] ? { started_at: runs.data[0].started_at, status: runs.data[0].status, applied: runs.data[0].stats?.applied ?? 0 } : null,
+		needsLook: needsLook(runs.data?.[0])
 	};
 };
 

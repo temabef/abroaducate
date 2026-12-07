@@ -35,8 +35,10 @@
 		<div>
 			<h1 class="text-2xl font-bold text-gray-900">Fee waiver updates</h1>
 			<p class="text-sm text-gray-600 mt-1">
-				The weekly job checks every official page each Monday. Changes backed by a quote on the school's .edu page go
-				live automatically; the rest wait here.
+				Every Monday the job checks each school's official page and publishes what it finds. Only
+				<strong>Waiting for approval</strong> needs a decision from you. <strong>Recent changes</strong> is what already went
+				live (press Undo if one looks wrong). <strong>Needs a look</strong> lists pages it couldn't read, which you can check
+				yourself if you want.
 			</p>
 		</div>
 		<a href="/fee-waivers" class="text-sm text-blue-700 hover:underline">View the live directory →</a>
@@ -146,26 +148,45 @@
 		</div>
 	</section>
 
-	<!-- Runs -->
+	<!-- Needs a look -->
 	<section class="space-y-2">
-		<h2 class="text-lg font-semibold text-gray-900">Weekly runs</h2>
-		{#if !data.runs.length}
-			<p class="text-sm text-gray-500">No live run yet. Dry runs are not saved here; their results only appear in the GitHub Actions run summary.</p>
-		{/if}
-		<div class="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white text-sm">
-			{#each data.runs as r, i (r.id)}
-				<details class="px-4 py-2.5" open={i === 0}>
-					<summary class="cursor-pointer">
-						<span class="font-medium">{when(r.started_at)}</span>
-						<span class="ml-2 rounded px-1.5 py-0.5 text-xs {r.status === 'completed' ? 'bg-green-100 text-green-800' : r.status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100'}">{r.status}</span>
-						<span class="ml-2 text-gray-600">
-							{r.stats?.entries_checked ?? 0} checked · {r.stats?.entries_reconfirmed ?? 0} re-confirmed · {r.stats?.applied ?? 0} published ·
-							{r.stats?.queued ?? 0} queued · {r.stats?.routes_closed ?? 0} closed
-						</span>
+		<h2 class="text-lg font-semibold text-gray-900">Needs a look ({data.needsLook.filter((n) => !n.partly).length})</h2>
+		<p class="text-sm text-gray-600">
+			Pages the job could not read in the last run, so it could not check them. Open the page, and if the waiver
+			has changed, update it in the database or tell Claude.
+			{#if data.lastRun}Last run: {when(data.lastRun.started_at)}, {data.lastRun.applied} changes published.{/if}
+		</p>
+		{#if !data.needsLook.length}
+			<p class="text-sm text-gray-500">Nothing to check.</p>
+		{:else}
+			<div class="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white text-sm">
+				{#each data.needsLook.filter((n) => !n.partly) as n}
+					<div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+						<div>
+							<div class="font-medium text-gray-900">{n.label}</div>
+							<div class="text-gray-600">{n.reason}</div>
+						</div>
+						{#if n.url}
+							<a href={n.url} target="_blank" rel="noopener" class="shrink-0 rounded-md border border-gray-300 px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50">Open page ↗</a>
+						{/if}
+					</div>
+				{/each}
+			</div>
+			{#if data.needsLook.some((n) => n.partly)}
+				<details class="text-sm">
+					<summary class="cursor-pointer text-gray-600">
+						{data.needsLook.filter((n) => n.partly).length} schools were only partly read (the main page was checked, one extra page wasn’t)
 					</summary>
-					<pre class="mt-2 whitespace-pre-wrap text-xs text-gray-700">{r.summary_text || r.error || ''}</pre>
+					<ul class="mt-2 space-y-1 pl-4 text-gray-600">
+						{#each data.needsLook.filter((n) => n.partly) as n}
+							<li>
+								{n.label}: {n.reason}
+								{#if n.url}<a href={n.url} target="_blank" rel="noopener" class="text-blue-700 hover:underline">open ↗</a>{/if}
+							</li>
+						{/each}
+					</ul>
 				</details>
-			{/each}
-		</div>
+			{/if}
+		{/if}
 	</section>
 </div>

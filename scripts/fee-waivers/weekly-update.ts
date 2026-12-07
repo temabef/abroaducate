@@ -141,7 +141,7 @@ async function finishRun(status: 'completed' | 'failed', summary: string, err?: 
 		.update({
 			status,
 			finished_at: new Date().toISOString(),
-			stats: { ...stats, llm_calls: llm.calls, input_tokens: llm.inputTokens, output_tokens: llm.outputTokens, fetches: fetcher.fetchCount },
+			stats: { ...stats, problems, llm_calls: llm.calls, input_tokens: llm.inputTokens, output_tokens: llm.outputTokens, fetches: fetcher.fetchCount },
 			summary_text: summary,
 			error: err ?? null
 		})
