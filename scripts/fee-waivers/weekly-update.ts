@@ -155,7 +155,7 @@ type Decision = 'apply' | 'queue';
 function decide(risk: ChangeRow['risk'], eduBacked: boolean): { decision: Decision; reason: string | null } {
 	if (risk === 'low') return { decision: 'apply', reason: null };
 	if (MODE === 'review') return { decision: 'queue', reason: 'review mode: every fact change waits for approval' };
-	if (risk === 'high') return { decision: 'queue', reason: 'removes a waiver or rules out international applicants' };
+	if (risk === 'high') return { decision: 'queue', reason: 'would remove a waiver that is live now' };
 	if (!eduBacked) return { decision: 'queue', reason: 'evidence is not on a .edu page' };
 	return { decision: 'apply', reason: null };
 }
@@ -303,6 +303,24 @@ async function closePastRoutes(routes: any[], entryLabel: Map<string, string>) {
 // ---------------------------------------------------------------------------
 const WAIVER_LINK = /fee[\s_-]*waiv|waive[rd]?|application[\s_-]*fee/i;
 
+/**
+ * Links from a non-university page (event site, blog, aggregator) to the university's own pages,
+ * so a claim can be checked at the source. Fee/waiver/admissions links first. Optionally one site only.
+ */
+async function universityPagesLinkedFrom(url: string, site?: string, max = 3): Promise<string[]> {
+	if (isEduHost(url)) return [url];
+	const page = await fetcher.get(url);
+	if (!page.ok) return [];
+	const score = (l: { href: string; text: string }) =>
+		(WAIVER_LINK.test(l.text) || WAIVER_LINK.test(l.href) ? 2 : 0) + (/admission|apply|graduate|grad/i.test(l.text + ' ' + l.href) ? 1 : 0);
+	return page.links
+		.filter((l) => isEduHost(l.href) && (!site || siteOf(l.href) === site))
+		.sort((a, b) => score(b) - score(a))
+		.map((l) => normaliseUrl(l.href))
+		.filter((u, i, a) => a.indexOf(u) === i)
+		.slice(0, max);
+}
+
 async function discoverSchoolPages(schools: any[], sourcesByUrl: Map<string, any>, extraSources: Map<string, Set<string>>) {
 	for (const s of schools) {
 		const start = s.grad_admissions_url || s.website_url;
@@ -326,7 +344,7 @@ async function discoverSchoolPages(schools: any[], sourcesByUrl: Map<string, any
 	}
 }
 
-async function readReports(entries: any[], extraSources: Map<string, Set<string>>, candidates: { name: string; url: string }[]) {
+async function readReports(entries: any[], schoolsById: Map<string, any>, extraSources: Map<string, Set<string>>, candidates: { name: string; url: string }[]) {
 	const reports = await loadAll(
 		'fee_waiver_reports',
 		'id, entry_id, school_name, report_type, evidence_url',
@@ -334,18 +352,22 @@ async function readReports(entries: any[], extraSources: Map<string, Set<string>
 	);
 	for (const r of reports) {
 		stats.reports_read++;
-		if (isEduHost(r.evidence_url)) {
-			const entry = entries.find((e) => e.id === r.entry_id);
+		const entry = entries.find((e) => e.id === r.entry_id);
+		const school = entry ? schoolsById.get(entry.school_id) : null;
+		const site = school ? siteOf(school.website_url || school.grad_admissions_url || entry.official_source_url || '') : undefined;
+		// Evidence on another website counts only through the university pages it links to.
+		const eduUrls = await universityPagesLinkedFrom(normaliseUrl(r.evidence_url), site || undefined, 2);
+		for (const url of eduUrls) {
 			if (entry) {
 				if (!extraSources.has(entry.school_id)) extraSources.set(entry.school_id, new Set());
-				extraSources.get(entry.school_id)!.add(normaliseUrl(r.evidence_url));
+				extraSources.get(entry.school_id)!.add(url);
 				if (!DRY_RUN)
 					await db.from('fee_waiver_sources').upsert(
-						{ url: normaliseUrl(r.evidence_url), school_id: entry.school_id, kind: 'report' },
+						{ url, school_id: entry.school_id, kind: 'report' },
 						{ onConflict: 'url', ignoreDuplicates: true }
 					);
 			} else if (r.report_type === 'new_waiver') {
-				candidates.push({ name: r.school_name ?? '', url: r.evidence_url });
+				candidates.push({ name: r.school_name ?? '', url });
 			}
 		}
 		if (!DRY_RUN) await db.from('fee_waiver_reports').update({ auto_checked_at: new Date().toISOString() }).eq('id', r.id);
@@ -376,10 +398,13 @@ Return JSON only:
 
 /** Finds which fetched page a quote is really on; returns its URL or null. */
 function locateQuote(quote: string, preferred: string | undefined, pages: FetchedPage[]): string | null {
-	const pref = pages.find((p) => p.ok && preferred && (normaliseUrl(preferred) === p.url || normaliseUrl(preferred) === normaliseUrl(p.finalUrl)));
-	if (pref && quoteOnPage(quote, pref.text)) return pref.finalUrl;
-	const any = pages.find((p) => p.ok && quoteOnPage(quote, p.text));
-	return any ? any.finalUrl : null;
+	const holding = pages.filter((p) => p.ok && quoteOnPage(quote, p.text));
+	if (!holding.length) return null;
+	// The university's own page beats any other page carrying the same words.
+	const edu = holding.filter((p) => isEduHost(p.finalUrl));
+	const pool = edu.length ? edu : holding;
+	const pref = pool.find((p) => preferred && (normaliseUrl(preferred) === p.url || normaliseUrl(preferred) === normaliseUrl(p.finalUrl)));
+	return (pref ?? pool[0]).finalUrl;
 }
 
 async function checkEntry(
@@ -394,6 +419,14 @@ async function checkEntry(
 	const label = `${school.name} · ${entry.unit_name}`;
 	stats.entries_checked++;
 	const pages = await Promise.all(urls.map((u) => fetcher.get(u)));
+	// Non-university sources (event platforms, blogs): also read the university pages they link to,
+	// so a change can be confirmed on the school's own site before it goes live.
+	const schoolSite = siteOf(school.website_url || school.grad_admissions_url || entry.official_source_url || '');
+	for (const p of pages.filter((x) => x.ok && !isEduHost(x.finalUrl))) {
+		for (const u of await universityPagesLinkedFrom(p.url, schoolSite || undefined, 2)) {
+			if (!pages.some((x) => x.url === u)) pages.push(await fetcher.get(u));
+		}
+	}
 	const okPages = pages.filter((p) => p.ok);
 	const failed = pages.filter((p) => !p.ok);
 
@@ -612,7 +645,7 @@ async function checkEntry(
 				payload: { route },
 				evidence_url: at,
 				evidence_quote: n.quote,
-				risk: route.intl_eligible === 'no' ? 'high' : 'medium',
+				risk: 'medium',
 				status: 'pending',
 				fingerprint: `add_route:${entry.id}:${slugify(String(route.title))}`
 			},
@@ -653,8 +686,8 @@ async function checkEntry(
 // Step 4: find new schools
 // ---------------------------------------------------------------------------
 const SEARCH_SYSTEM = `You research graduate school application fee waivers in the United States.
-Find official university pages (on .edu domains only) that currently describe a way for graduate applicants to get the application fee waived or that charge no graduate application fee, for the upcoming admission cycle. Prefer waivers open to international applicants.
-Return JSON only: {"candidates": [{"school_name": string, "url": string}]}. Only include pages you actually opened in search results. No blogs, aggregators or news sites.`;
+Find pages, preferably official university pages on .edu domains, that currently describe a way for graduate applicants to get the application fee waived or that charge no graduate application fee, for the upcoming admission cycle. Prefer waivers open to international applicants.
+Return JSON only: {"candidates": [{"school_name": string, "url": string}]}. Only include pages you actually found in search results. If the waiver is announced on another site (an event platform, a newsletter), give that page; it will be checked against the university's own page it links to.`;
 
 const NEW_SCHOOL_SYSTEM = `You turn an official US university page into a fee waiver database record. Use only facts stated in the page text.
 Every route needs "quote": an exact excerpt copied character for character from the page text (8 to 40 words) proving it.
@@ -700,8 +733,13 @@ async function discoverNewSchools(schools: any[], extraCandidates: { name: strin
 	let added = 0;
 	for (const c of candidates) {
 		if (added >= MAX_NEW_SCHOOLS || llm.budgetLeft <= 0) break;
-		const url = normaliseUrl(c.url.replace(/[?&]utm_[^&]+/g, ''));
-		if (!isEduHost(url)) continue;
+		let url = normaliseUrl(c.url.replace(/[?&]utm_[^&]+/g, ''));
+		if (!isEduHost(url)) {
+			// Found on another site: only go ahead if it links to the university's own page.
+			const linked = await universityPagesLinkedFrom(url, undefined, 1);
+			if (!linked.length) continue;
+			url = linked[0];
+		}
 		const site = siteOf(url);
 		if (knownSites.has(site) || seenSites.has(site)) continue;
 		if (c.name && knownNames.has(slugify(c.name))) continue;
@@ -784,7 +822,7 @@ async function discoverNewSchools(schools: any[], extraCandidates: { name: strin
 				payload,
 				evidence_url: page.finalUrl,
 				evidence_quote: routes[0] ? (r.routes.find((x: any) => x.title === routes[0].title)?.quote ?? null) : null,
-				risk: payload.entry.intl_eligible === 'no' ? 'high' : 'medium',
+				risk: 'medium',
 				status: 'pending',
 				fingerprint: `add_school:${schoolSlug}:${unitSlug}:${cycleYear.value}`
 			},
@@ -903,7 +941,7 @@ async function main() {
 	const reportCandidates: { name: string; url: string }[] = [];
 	if (DISCOVERY) {
 		await discoverSchoolPages(schools, storedSources, extraSources);
-		if (!ONLY) await readReports(entries, extraSources, reportCandidates);
+		if (!ONLY) await readReports(entries, schoolById, extraSources, reportCandidates);
 	}
 
 	// 3. Check entries

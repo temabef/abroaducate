@@ -21,8 +21,10 @@ request, so data changes go live at once, with no PR or deploy. Only code change
    new schools a run), then the same quote-checked extraction.
 5. **Publishes or queues** (`FEE_WAIVER_PUBLISH_MODE`):
    - `edu` (default, chosen 2026-12-06): changes backed by a verified quote on a `.edu` page go live.
-     Removing a waiver (`end_route`) and marking something closed to international applicants always wait.
+     Only removals wait: a waiver the school dropped (`end_route`) or a change to "no waiver". US-only waivers publish too, labelled as not open to international applicants.
    - `review`: every fact change waits; only closing past routes and re-confirming happen automatically.
+   Evidence from another website (event platforms, newsletters, blogs, reader reports) is never trusted on its
+   own: the job follows that page's links to the university's own `.edu` pages and must find the quote there.
 6. **Logs and reports.** Every change is a row in `fee_waiver_changes` with old and new values, the quote,
    and the source. `/admin/fee-waivers` lists pending changes (Approve / Reject / Approve all), recent
    changes (Undo) and runs. A summary email goes out after each run, and the GitHub run page shows it too.
