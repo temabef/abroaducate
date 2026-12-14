@@ -1,6 +1,6 @@
 // Render a fee waiver post card as a PNG.
 // Square 1080x1080 by default; set "format": "portrait" for 1080x1350.
-// Set "branded": false to drop the Abroaducate logo and name.
+// Unbranded by default; set "branded": true and "url" to show the Abroaducate logo, name and site.
 // Pass --width=N to export a smaller copy (e.g. --width=350); LinkedIn upscales small images, so they look soft.
 //
 //   node scripts/social/fee-waiver-card/render.mjs posts/wayne-state.json out/wayne-state.png
@@ -24,13 +24,13 @@ if (!input) {
 
 const defaults = {
 	format: 'square',
-	branded: true,
+	branded: false,
 	tag: 'Fee-free',
 	country: 'United States',
 	big: '$0',
 	bigSub: 'to apply',
 	chips: [],
-	url: 'abroaducate.com',
+	url: '',
 	note: "Verified on the<br>school's own page"
 };
 const data = { ...defaults, ...JSON.parse(await readFile(input, 'utf8')) };

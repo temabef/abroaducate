@@ -6,7 +6,7 @@ Image for the daily fee waiver post: a 1080x1080 square by default, or a 1080x13
 
 1. Copy `example.json` and change the text. Fields:
    - `format`: `square` (default, 1080x1080) or `portrait` (1080x1350)
-   - `branded`: `false` hides the Abroaducate logo and name. Leave `url` and `note` empty to drop the footer bar as well
+   - `branded`: unbranded by default; `true` shows the Abroaducate logo and name. Set `url` (e.g. `abroaducate.com`) to show it in the footer; leave `url` and `note` empty to drop the footer bar
    - `school` (required), `who` (who applies free; `<b>` allowed)
    - `big` (default `$0`; use e.g. `Waived` for automatic waivers, longer text shrinks), `bigSub` (default `to apply`)
    - `tag` (pill top right, default `Fee-free`), `country` (default `United States`)
