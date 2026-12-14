@@ -2,6 +2,8 @@
 
 Branded 1080x1350 image (LinkedIn portrait) for the daily fee waiver post.
 
+![Example card](example.png)
+
 1. Copy `example.json` and change the text. Fields:
    - `school` (required), `who` (who applies free; `<b>` allowed)
    - `big` (default `$0`; use e.g. `Waived` for automatic waivers, longer text shrinks), `bigSub` (default `to apply`)
