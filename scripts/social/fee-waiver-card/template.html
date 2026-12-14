@@ -17,6 +17,7 @@
 	}
 	* { box-sizing: border-box; margin: 0; padding: 0; }
 	html, body { width: 1080px; height: 1350px; }
+	body.square, body.square html { height: 1080px; }
 	body {
 		font-family: 'Inter', system-ui, sans-serif;
 		color: #fff;
@@ -54,6 +55,7 @@
 		font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 300px; line-height: 0.82; letter-spacing: -0.05em;
 		background: linear-gradient(135deg, #fb923c, var(--orange) 45%, var(--orange-dark));
 		-webkit-background-clip: text; background-clip: text; color: transparent;
+		padding-right: 0.08em; margin-right: -0.08em;
 	}
 	.big.text { font-size: 168px; line-height: 0.9; }
 	.big-sub { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 72px; line-height: 1; letter-spacing: -0.02em; }
@@ -78,6 +80,26 @@
 	}
 	.footer .url { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 44px; letter-spacing: -0.01em; }
 	.footer .note { font-size: 24px; font-weight: 600; opacity: 0.95; text-align: right; line-height: 1.3; }
+
+	/* Square 1080x1080 */
+	body.square { height: 1080px; }
+	body.square .wrap { padding-top: 64px; }
+	body.square .country { font-size: 24px; }
+	body.square .school { font-size: 76px; margin-top: 12px; }
+	body.square .headline { margin-top: 30px; }
+	body.square .big { font-size: 220px; }
+	body.square .big.text { font-size: 132px; }
+	body.square .big-sub { font-size: 58px; }
+	body.square .who { margin-top: 26px; font-size: 34px; }
+	body.square .chips { margin-top: 28px; gap: 12px; }
+	body.square .chip { font-size: 24px; padding: 12px 20px; }
+	body.square .footer { padding: 26px 84px; }
+	body.square .footer .url { font-size: 36px; }
+	body.square .footer .note { font-size: 22px; }
+
+	/* Unbranded: no logo or name, footer only if url/note are set */
+	body.unbranded .brand .tile, body.unbranded .brand .name { display: none; }
+	body.unbranded .brand .tag { margin-left: 0; }
 </style>
 </head>
 <body>
@@ -111,6 +133,8 @@
 <script>
 	// render.mjs calls window.fill(data). Opening this file directly shows the sample below.
 	window.fill = function (d) {
+		document.body.classList.toggle('square', d.format !== 'portrait');
+		document.body.classList.toggle('unbranded', d.branded === false);
 		const set = (id, v) => { const el = document.getElementById(id); el.innerHTML = v ?? ''; el.style.display = v ? '' : 'none'; };
 		document.getElementById('logo').src = d.logo;
 		set('tag', d.tag);
@@ -137,10 +161,13 @@
 		}
 		set('url', d.url);
 		set('note', d.note);
+		document.querySelector('.footer').style.display = d.url || d.note ? '' : 'none';
 		// Shrink long school names so they stay on two lines at most.
 		const school = document.getElementById('school');
-		let size = 92;
-		while (school.scrollHeight > size * 2.1 && size > 56) { size -= 4; school.style.fontSize = size + 'px'; }
+		school.style.fontSize = '';
+		let size;
+		size = parseFloat(getComputedStyle(school).fontSize);
+		while (school.scrollHeight > size * 2.1 && size > 48) { size -= 4; school.style.fontSize = size + 'px'; }
 	};
 	if (!window.__RENDERING__) {
 		window.fill({
