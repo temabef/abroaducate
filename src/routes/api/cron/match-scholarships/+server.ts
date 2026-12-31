@@ -8,8 +8,10 @@ import { rollForwardIso, scoreMatch, TOP_N, MIN_SCORE, type ProgramRow, type Sch
 /**
  * Cron endpoint: daily full re-match.
  *
- * - Rolls any past scholarship deadlines forward to their next annual
- *   occurrence and persists the new dates to the scholarships table.
+ * - Scores scholarships whose deadline has passed as if they reopen on the same
+ *   date next year, so programs keep their funding matches between cycles. This
+ *   assumed date is never saved: nobody has confirmed it, and visitors would
+ *   see a closed scholarship as open.
  * - Rescores every (program, scholarship) pair.
  * - Writes top-5 matches per program to program_scholarship_matches.
  * - Promotes paid programs that now have a match to scholarship_funded.
@@ -90,37 +92,20 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		'id, title, provider, university_name, location, level, levels, field, amount, deadline, type, description, nationality_restrictions, is_active'
 	);
 
-	// Roll deadlines forward and persist
-	const rolledIds: { id: string; new_deadline: string }[] = [];
+	// Assumed next-cycle dates, for scoring only (see above)
+	let deadlinesAssumed = 0;
 	const scholarships = rawScholarships
 		.filter((s) => s.is_active)
 		.map((s) => {
 			if (s.deadline && s.deadline < today) {
 				const rolled = rollForwardIso(s.deadline, today);
 				if (rolled && rolled !== s.deadline) {
-					rolledIds.push({ id: s.id, new_deadline: rolled });
+					deadlinesAssumed += 1;
 					return { ...s, deadline: rolled };
 				}
 			}
 			return s;
 		});
-
-	// Persist rolled deadlines grouped by new date (one request per date, not per row).
-	// A Worker request may only make ~50 outbound calls, so cap dates per run; the
-	// rest are still scored with their rolled date and get persisted on later runs.
-	const byNewDeadline = new Map<string, string[]>();
-	for (const r of rolledIds) {
-		if (!byNewDeadline.has(r.new_deadline)) byNewDeadline.set(r.new_deadline, []);
-		byNewDeadline.get(r.new_deadline)!.push(r.id);
-	}
-	let deadlinesPersisted = 0;
-	for (const [newDeadline, ids] of [...byNewDeadline].slice(0, 15)) {
-		const { error: e } = await supabase
-			.from('scholarships')
-			.update({ deadline: newDeadline, deadline_recurrence: 'annual' })
-			.in('id', ids);
-		if (!e) deadlinesPersisted += ids.length;
-	}
 
 	// Pre-index scholarships by country to reduce comparisons by 98% (prevents Cloudflare CPU limit Error 1102)
 	const distinctCountries = [...new Set(programs.map((p) => (p.country || '').toLowerCase().trim()).filter(Boolean))];
@@ -224,8 +209,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 			date: today,
 			programs: programs.length,
 			scholarships: scholarships.length,
-			deadlines_rolled: rolledIds.length,
-			deadlines_persisted: deadlinesPersisted,
+			deadlines_assumed: deadlinesAssumed,
 			matches_inserted: inserted,
 			programs_with_matches: matchedProgramIds.length,
 			paid_promoted: promoted,

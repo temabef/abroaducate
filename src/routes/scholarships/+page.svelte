@@ -7,6 +7,7 @@
   import QuickProfileModal from '$lib/components/QuickProfileModal.svelte';
   import { loadQuickProfile, type QuickProfile, gpaMidpoint } from '$lib/services/quickProfile';
   import SEO from '$lib/components/SEO.svelte';
+  import { isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
 
   let { data } = $props();
   let { supabase, session } = $derived(data);
@@ -180,6 +181,12 @@
     } else if (sortBy === 'created_at') {
       filtered.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
     }
+    
+    // Closed scholarships go after the open ones, whatever the sort order
+    filtered = [
+      ...filtered.filter(s => !isDeadlinePassed(s.deadline)),
+      ...filtered.filter(s => isDeadlinePassed(s.deadline))
+    ];
     
     // Update state
     filteredScholarships = filtered;
@@ -457,7 +464,7 @@
     const diffTime = deadlineDate.getTime() - today.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-    if (diffDays < 0) return { text: 'Expired', class: 'bg-red-100 text-red-800' };
+    if (diffDays < 0) return { text: 'Closed', class: 'bg-red-100 text-red-800' };
     if (diffDays <= 7) return { text: `${diffDays} day${diffDays === 1 ? '' : 's'} left`, class: 'bg-red-100 text-red-800' };
     if (diffDays <= 30) return { text: `${diffDays} days left`, class: 'bg-yellow-100 text-yellow-800' };
     return { text: `${diffDays} days left`, class: 'bg-green-100 text-green-800' };

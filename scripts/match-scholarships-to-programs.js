@@ -40,7 +40,6 @@ dotenv.config({ path: resolve(__dirname, '..', '.env') });
 
 const APPLY = process.argv.includes('--apply');
 const ROLLOVER_SCHOLARSHIPS = process.argv.includes('--rollover-scholarships');
-const PERSIST_ROLLOVER = process.argv.includes('--persist-rollover');
 const TOP_N = 999; // No cap — show all genuine matches. Zero is acceptable and honest.
 const SCORE_THRESHOLD = 70; // Requires country (30) + level (20) + field (15) + nationality/deadline (5+)
                              // This ensures only realistic, field-specific matches
@@ -322,7 +321,8 @@ async function main() {
   console.log(`Programs: ${programs.length}`);
   console.log(`Scholarships: ${rawScholarships.length}`);
 
-  // Prep scholarships: optionally roll deadlines forward, filter actives
+  // Prep scholarships: filter actives and, if asked, score passed deadlines on their
+  // assumed next date. That date is unconfirmed, so it is never saved.
   const rolledScholarships = [];
   const scholarships = rawScholarships
     .filter((s) => s.is_active)
@@ -425,18 +425,6 @@ async function main() {
   if (!APPLY) {
     console.log('\nDry run. Re-run with --apply to write to program_scholarship_matches.');
     return;
-  }
-
-  // Optionally persist rolled-forward deadlines back to the scholarships table so
-  // the public-facing data is also up to date.
-  if (APPLY && PERSIST_ROLLOVER && rolledScholarships.length > 0) {
-    console.log(`\nPersisting ${rolledScholarships.length} rolled scholarship deadlines to the scholarships table...`);
-    let pushed = 0;
-    for (const r of rolledScholarships) {
-      const { error } = await supabase.from('scholarships').update({ deadline: r.new, deadline_recurrence: 'annual' }).eq('id', r.id);
-      if (!error) pushed += 1;
-    }
-    console.log(`  updated ${pushed}/${rolledScholarships.length}`);
   }
 
   // Clear existing matches and insert fresh

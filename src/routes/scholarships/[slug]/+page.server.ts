@@ -49,6 +49,8 @@ export const load: PageServerLoad = async ({ params, locals: { getSession, supab
       .select('*')
       .or(`field.eq.${scholarship.field},field.eq.All Fields`)
       .eq('level', scholarship.level)
+      .neq('id', scholarship.id)
+      .gte('deadline', new Date().toISOString().slice(0, 10))
       .limit(3);
     relatedScholarships = relatedData || [];
   } catch (err) {

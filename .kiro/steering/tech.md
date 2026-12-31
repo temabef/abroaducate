@@ -57,7 +57,7 @@ npm run build
 npm run preview
 
 # Data scripts
-node scripts/match-scholarships-to-programs.js --apply --rollover-scholarships --persist-rollover
+node scripts/match-scholarships-to-programs.js --apply --rollover-scholarships
 node scripts/post-deploy-credits.mjs --dry-run   # preview credit init
 node scripts/post-deploy-credits.mjs --apply     # apply after deploy
 ```

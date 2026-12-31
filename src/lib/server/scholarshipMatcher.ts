@@ -13,7 +13,7 @@
  *   +10  nationality not restricted
  *    +5  scholarship deadline >= program close date
  *    +5  scholarship amount covers tuition (when program has tuition)
- *   -20  scholarship deadline already past (rollover advised)
+ *   -20  scholarship deadline already past (unless scored on its assumed next date)
  *
  * Keep top N matches per program, minimum score >= 25.
  */
@@ -259,7 +259,7 @@ export function scoreMatch(program: ProgramRow, scholarship: ScholarshipRow, tod
 export async function rematchScholarship(
 	supabase: SupabaseClient,
 	scholarshipId: string,
-	opts: { rolloverIfPast?: boolean; persistRollover?: boolean } = {}
+	opts: { rolloverIfPast?: boolean } = {}
 ): Promise<{ inserted: number; reranked: number; newDeadline?: string | null; skipped?: string; demoted?: number }> {
 	const today = new Date().toISOString().slice(0, 10);
 
@@ -284,7 +284,8 @@ export async function rematchScholarship(
 		return { inserted: 0, reranked: 0, skipped: 'inactive', demoted };
 	}
 
-	// Roll deadline forward if requested (same behaviour as batch)
+	// Score a passed deadline on its assumed next date if requested (same as the cron).
+	// The assumed date is never saved to the scholarship.
 	let effectiveScholarship: ScholarshipRow = s as ScholarshipRow;
 	let newDeadline: string | null | undefined;
 	if (opts.rolloverIfPast && s.deadline && s.deadline < today) {
@@ -292,12 +293,6 @@ export async function rematchScholarship(
 		if (rolled && rolled !== s.deadline) {
 			effectiveScholarship = { ...s, deadline: rolled } as ScholarshipRow;
 			newDeadline = rolled;
-			if (opts.persistRollover) {
-				await supabase
-					.from('scholarships')
-					.update({ deadline: rolled, deadline_recurrence: 'annual' })
-					.eq('id', scholarshipId);
-			}
 		}
 	}
 

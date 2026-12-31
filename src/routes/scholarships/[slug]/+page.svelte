@@ -12,6 +12,7 @@
   import AuthenticationFlow from '$lib/components/AuthenticationFlow.svelte';
   import SEO from '$lib/components/SEO.svelte';
   import { formatCurrencyAmount, formatScholarshipText, decodeHtmlEntities } from '$lib/utils/htmlEntities';
+  import { isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
   import { markdownToHtml } from '$lib/utils/markdownToHtml';
   import { subscriptionState } from '$lib/stores/subscription';
   import { loadQuickProfile, gpaMidpoint, type QuickProfile } from '$lib/services/quickProfile';
@@ -571,6 +572,7 @@
         .eq('is_active', true)
         .or(`field.eq.${field},field.eq.All Fields`)
         .eq('level', level)
+        .gte('deadline', new Date().toISOString().slice(0, 10))
         .limit(3);
         
       relatedScholarships = relatedData || [];
@@ -710,7 +712,7 @@
       const diffTime = deadlineDate.getTime() - today.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-      if (diffDays < 0) return { text: 'Expired', class: 'bg-red-100 text-red-800' };
+      if (diffDays < 0) return { text: 'Closed', class: 'bg-red-100 text-red-800' };
       if (diffDays <= 7) return { text: `${diffDays} day${diffDays === 1 ? '' : 's'} left`, class: 'bg-red-100 text-red-800' };
       if (diffDays <= 30) return { text: `${diffDays} days left`, class: 'bg-yellow-100 text-yellow-800' };
       return { text: `${diffDays} days left`, class: 'bg-green-100 text-green-800' };
@@ -799,7 +801,7 @@
   description={(() => {
     const d = decodeHtmlEntities(scholarship.description || '').replace(/\s+/g, ' ').trim();
     const deadline = scholarship.deadline
-      ? ` Deadline: ${new Date(scholarship.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`
+      ? ` ${isDeadlinePassed(scholarship.deadline) ? 'Closed' : 'Deadline:'} ${new Date(scholarship.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`
       : '';
     const base = d || `${decodeHtmlEntities(scholarship.title)} — eligibility, benefits and how to apply.`;
     return (base.length > 150 - deadline.length ? base.slice(0, 147 - deadline.length).trimEnd() + '…' : base) + deadline;
@@ -1086,13 +1088,18 @@
                        <div class="inline-block mt-3 px-3 py-1 bg-slate-700 font-bold rounded-lg text-xs tracking-wider uppercase border border-slate-600 {status.class.includes('red') ? 'text-red-400 border-red-400/30 bg-red-400/10' : 'text-orange-400'}">
                          {status.text}
                        </div>
+                       {#if isDeadlinePassed(scholarship.deadline)}
+                         <p class="mt-3 text-sm text-slate-400 leading-relaxed">
+                           If this scholarship runs every year, its next deadline isn't confirmed yet. Check the official website for new dates.
+                         </p>
+                       {/if}
                     </div>
                   {/if}
                </div>
 
                {#if scholarship.website}
                  <a href={scholarship.website} target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 py-5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 rounded-xl font-bold text-lg text-white transition-all shadow-lg shadow-orange-500/20 mb-4 transform hover:-translate-y-1">
-                    Apply on Official Website
+                    {isDeadlinePassed(scholarship.deadline) ? 'Check Official Website' : 'Apply on Official Website'}
                  </a>
                {/if}
                
