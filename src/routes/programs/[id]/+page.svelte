@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import AuthenticationFlow from '$lib/components/AuthenticationFlow.svelte';
 	import { getProgramDeadlineLifecycle } from '$lib/utils/programDeadlines';
-	import { isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
+	import { expectedNextDeadline, isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
 	import { decodeHtmlEntities, formatCurrencyAmount } from '$lib/utils/htmlEntities';
 	import { 
 		Banknote, CalendarDays, GraduationCap, MapPin, 
@@ -307,7 +307,7 @@
 											{/if}
 											{#if scholarship.deadline}
 												<span class="text-xs font-bold bg-white/20 px-2 py-1 rounded text-white whitespace-nowrap">
-													{isDeadlinePassed(scholarship.deadline) ? 'Closed' : new Date(scholarship.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+													{expectedNextDeadline(scholarship) ? 'Expected to reopen' : isDeadlinePassed(scholarship.deadline) ? 'Closed' : new Date(scholarship.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
 												</span>
 											{/if}
 										</div>
