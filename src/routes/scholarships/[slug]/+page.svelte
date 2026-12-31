@@ -692,19 +692,6 @@
     }
   }
   
-  function formatDeadline(deadline: string) {
-    try {
-      const date = new Date(deadline);
-      return new Intl.DateTimeFormat('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      }).format(date);
-    } catch (e) {
-      return deadline; // Return as-is if parsing fails
-    }
-  }
-  
   function getDeadlineStatus(deadline: string) {
     try {
       const deadlineDate = new Date(deadline);
@@ -1087,7 +1074,7 @@
                     <div class="bg-slate-800/50 p-6 rounded-2xl border border-slate-700/50">
                        <div class="text-slate-400 text-sm mb-2 font-medium uppercase tracking-wider">{next ? 'Last Deadline' : 'Application Deadline'}</div>
                        <div class="text-2xl font-bold text-white">
-                          {formatDeadline(scholarship.deadline)}
+                          {formatDeadlineDate(scholarship.deadline)}
                        </div>
                        <div class="inline-block mt-3 px-3 py-1 bg-slate-700 font-bold rounded-lg text-xs tracking-wider uppercase border border-slate-600 {status.class.includes('red') && !next ? 'text-red-400 border-red-400/30 bg-red-400/10' : 'text-orange-400'}">
                          {next ? 'Expected to reopen' : status.text}
