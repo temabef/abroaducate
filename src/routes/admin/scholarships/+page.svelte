@@ -380,7 +380,7 @@
           const res = await fetch('/api/admin/match-scholarship', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ scholarship_id: savedId, rolloverIfPast: true, persistRollover: false })
+            body: JSON.stringify({ scholarship_id: savedId, rolloverIfPast: true })
           });
           if (res.ok) {
             const j = await res.json();

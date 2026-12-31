@@ -2,7 +2,7 @@ name: Daily Scholarship Match Refresh
 
 on:
   schedule:
-    # 03:00 UTC Sunday & Wednesday — rolls past deadlines forward and rescores pairs
+    # 03:00 UTC Sunday & Wednesday — rescores every program and scholarship pair
     - cron: '0 3 * * 0,3'
   workflow_dispatch:
 

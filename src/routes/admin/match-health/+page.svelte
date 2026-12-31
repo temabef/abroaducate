@@ -323,7 +323,7 @@
 				Only pairings scoring &ge;25 are saved — up to 5 per program.
 				<strong>{totalMatches.toLocaleString()} rows</strong> = {totalPrograms.toLocaleString()} programs &times; ~5 scholarships each.
 				Scholarships that never score &ge;25 against any program appear in the "0 programs" list — they are too narrow or too specific for your current catalog.
-				Run <code>node scripts/match-scholarships-to-programs.js --apply --rollover-scholarships --persist-rollover</code> to refresh all matches.
+				Run <code>node scripts/match-scholarships-to-programs.js --apply --rollover-scholarships</code> to refresh all matches.
 			</div>
 		</div>
 

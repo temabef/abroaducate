@@ -4,7 +4,7 @@ import { rematchScholarship } from '$lib/server/scholarshipMatcher';
 
 /**
  * POST /api/admin/match-scholarship
- * Body: { scholarship_id: string, rolloverIfPast?: boolean, persistRollover?: boolean }
+ * Body: { scholarship_id: string, rolloverIfPast?: boolean }
  *
  * Re-scores a single scholarship against every program and updates the
  * program_scholarship_matches table. Called from the admin scholarships UI
@@ -23,8 +23,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 	try {
 		const result = await rematchScholarship(supabase, body.scholarship_id, {
-			rolloverIfPast: body.rolloverIfPast ?? true,
-			persistRollover: body.persistRollover ?? false
+			rolloverIfPast: body.rolloverIfPast ?? true
 		});
 		return json({ ok: true, ...result });
 	} catch (e: any) {

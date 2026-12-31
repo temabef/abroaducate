@@ -38,6 +38,7 @@
         .from('scholarships')
         .select('id, title, amount, deadline')
         .eq('is_active', true)
+        .gte('deadline', new Date().toISOString().slice(0, 10))
         .order('created_at', { ascending: false })
         .limit(3);
 
