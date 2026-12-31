@@ -7,7 +7,7 @@
   import QuickProfileModal from '$lib/components/QuickProfileModal.svelte';
   import { loadQuickProfile, type QuickProfile, gpaMidpoint } from '$lib/services/quickProfile';
   import SEO from '$lib/components/SEO.svelte';
-  import { isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
+  import { expectedNextDeadline, fetchReopeningIds, isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
 
   let { data } = $props();
   let { supabase, session } = $derived(data);
@@ -33,6 +33,7 @@
     nationality_restrictions?: string[];
     is_active: boolean;
     created_at?: string;
+    deadline_recurrence?: string | null;
     updated_at?: string;
     // Graduate funding fields
     funding_category?: string;
@@ -182,11 +183,9 @@
       filtered.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
     }
     
-    // Closed scholarships go after the open ones, whatever the sort order
-    filtered = [
-      ...filtered.filter(s => !isDeadlinePassed(s.deadline)),
-      ...filtered.filter(s => isDeadlinePassed(s.deadline))
-    ];
+    // Whatever the sort order: open first, then expected to reopen, then closed
+    const group = (s: Scholarship) => !isDeadlinePassed(s.deadline) ? 0 : expectedNextDeadline(s) ? 1 : 2;
+    filtered = [0, 1, 2].flatMap(g => filtered.filter(s => group(s) === g));
     
     // Update state
     filteredScholarships = filtered;
@@ -308,6 +307,9 @@
         displayScholarships = [];
         return;
       }
+
+      const reopening = await fetchReopeningIds(supabase);
+      scholarshipData = (scholarshipData || []).map(s => reopening.has(s.id) ? { ...s, deadline_recurrence: 'yearly' } : s);
 
       console.log('✅ Scholarships raw data:', scholarshipData?.length || 0);
 
@@ -458,7 +460,8 @@
     }
   });
 
-  function getDeadlineStatus(deadline: string) {
+  function getDeadlineStatus({ deadline, deadline_recurrence }: Scholarship) {
+    if (expectedNextDeadline({ deadline, deadline_recurrence })) return { text: 'Expected to reopen', class: 'bg-yellow-100 text-yellow-800' };
     const deadlineDate = new Date(deadline);
     const today = new Date();
     const diffTime = deadlineDate.getTime() - today.getTime();
@@ -870,8 +873,8 @@
                                 </div>
                                 <div>
                                     <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Deadline</p>
-                                    <p class="text-sm font-bold {getDeadlineStatus(scholarship.deadline).class.includes('red') ? 'text-red-500' : 'text-slate-700'} truncate">
-                                        {getDeadlineStatus(scholarship.deadline).text}
+                                    <p class="text-sm font-bold {getDeadlineStatus(scholarship).class.includes('red') ? 'text-red-500' : 'text-slate-700'} truncate">
+                                        {getDeadlineStatus(scholarship).text}
                                     </p>
                                 </div>
                             </div>

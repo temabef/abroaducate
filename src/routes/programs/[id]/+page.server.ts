@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { fetchReopeningIds } from '$lib/utils/scholarshipDeadlines';
 
 // Explicit column list for the detail page — avoids select('*') which pulls
 // every column including large unused fields, reducing egress per page view.
@@ -92,12 +93,14 @@ export const load: PageServerLoad = async ({ params, locals, setHeaders }) => {
 				.order('rank_in_program', { ascending: true });
 
 			if (!matchError && matchData && matchData.length > 0) {
+				const reopening = await fetchReopeningIds(supabase, matchData.map((m: any) => m.scholarship_id));
 				scholarships = matchData.map((m: any) => ({
 					id: m.scholarship_id,
 					title: m.scholarship_title,
 					provider: m.scholarship_provider,
 					amount: m.scholarship_amount,
 					deadline: m.scholarship_deadline,
+					deadline_recurrence: reopening.has(m.scholarship_id) ? 'yearly' : null,
 					location: m.scholarship_location,
 					type: m.scholarship_type,
 					website: m.scholarship_website,

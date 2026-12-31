@@ -28,6 +28,14 @@ export const load: PageServerLoad = async ({ params, locals: { getSession, supab
     throw error(404, { message: 'Scholarship not found' });
   }
   
+  // The view doesn't carry this column: 'yearly' means it is expected to reopen
+  const { data: recurrence } = await supabase
+    .from('scholarships')
+    .select('deadline_recurrence')
+    .eq('id', scholarshipId)
+    .maybeSingle();
+  scholarship.deadline_recurrence = recurrence?.deadline_recurrence ?? null;
+  
   // Fetch user interaction if logged in
   let savedStatus = false;
   if (session?.user?.id) {

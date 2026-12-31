@@ -12,7 +12,7 @@
   import AuthenticationFlow from '$lib/components/AuthenticationFlow.svelte';
   import SEO from '$lib/components/SEO.svelte';
   import { formatCurrencyAmount, formatScholarshipText, decodeHtmlEntities } from '$lib/utils/htmlEntities';
-  import { isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
+  import { expectedNextDeadline, formatDeadlineDate, isDeadlinePassed } from '$lib/utils/scholarshipDeadlines';
   import { markdownToHtml } from '$lib/utils/markdownToHtml';
   import { subscriptionState } from '$lib/stores/subscription';
   import { loadQuickProfile, gpaMidpoint, type QuickProfile } from '$lib/services/quickProfile';
@@ -692,19 +692,6 @@
     }
   }
   
-  function formatDeadline(deadline: string) {
-    try {
-      const date = new Date(deadline);
-      return new Intl.DateTimeFormat('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      }).format(date);
-    } catch (e) {
-      return deadline; // Return as-is if parsing fails
-    }
-  }
-  
   function getDeadlineStatus(deadline: string) {
     try {
       const deadlineDate = new Date(deadline);
@@ -800,7 +787,10 @@
   })()}
   description={(() => {
     const d = decodeHtmlEntities(scholarship.description || '').replace(/\s+/g, ' ').trim();
-    const deadline = scholarship.deadline
+    const next = expectedNextDeadline(scholarship);
+    const deadline = next
+      ? ` Last deadline: ${formatDeadlineDate(scholarship.deadline)}. Expected to reopen, next deadline around ${formatDeadlineDate(next)}.`
+      : scholarship.deadline
       ? ` ${isDeadlinePassed(scholarship.deadline) ? 'Closed' : 'Deadline:'} ${new Date(scholarship.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`
       : '';
     const base = d || `${decodeHtmlEntities(scholarship.title)} — eligibility, benefits and how to apply.`;
@@ -1080,17 +1070,22 @@
                   
                   {#if scholarship.deadline}
                     {@const status = getDeadlineStatus(scholarship.deadline)}
+                    {@const next = expectedNextDeadline(scholarship)}
                     <div class="bg-slate-800/50 p-6 rounded-2xl border border-slate-700/50">
-                       <div class="text-slate-400 text-sm mb-2 font-medium uppercase tracking-wider">Application Deadline</div>
+                       <div class="text-slate-400 text-sm mb-2 font-medium uppercase tracking-wider">{next ? 'Last Deadline' : 'Application Deadline'}</div>
                        <div class="text-2xl font-bold text-white">
-                          {formatDeadline(scholarship.deadline)}
+                          {formatDeadlineDate(scholarship.deadline)}
                        </div>
-                       <div class="inline-block mt-3 px-3 py-1 bg-slate-700 font-bold rounded-lg text-xs tracking-wider uppercase border border-slate-600 {status.class.includes('red') ? 'text-red-400 border-red-400/30 bg-red-400/10' : 'text-orange-400'}">
-                         {status.text}
+                       <div class="inline-block mt-3 px-3 py-1 bg-slate-700 font-bold rounded-lg text-xs tracking-wider uppercase border border-slate-600 {status.class.includes('red') && !next ? 'text-red-400 border-red-400/30 bg-red-400/10' : 'text-orange-400'}">
+                         {next ? 'Expected to reopen' : status.text}
                        </div>
-                       {#if isDeadlinePassed(scholarship.deadline)}
+                       {#if next}
+                         <p class="mt-3 text-sm text-slate-300 leading-relaxed">
+                           This scholarship usually opens every year. Next deadline expected around <strong>{formatDeadlineDate(next)}</strong>, not confirmed yet. Check the official website for the new dates.
+                         </p>
+                       {:else if isDeadlinePassed(scholarship.deadline)}
                          <p class="mt-3 text-sm text-slate-400 leading-relaxed">
-                           If this scholarship runs every year, its next deadline isn't confirmed yet. Check the official website for new dates.
+                           Applications have closed. Check the official website in case a new round is announced.
                          </p>
                        {/if}
                     </div>
