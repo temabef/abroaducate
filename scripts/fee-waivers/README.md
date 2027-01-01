@@ -1,6 +1,6 @@
 # Fee waiver weekly update
 
-`.github/workflows/fee-waiver-weekly-update.yml` runs `weekly-update.ts` every Monday at 05:00 UTC.
+`.github/workflows/fee-waiver-weekly-update.yml` runs `weekly-update.ts` every Monday at 04:23 UTC, with backup triggers on Monday 09:47 UTC and Tuesday 06:11 UTC in case GitHub delays or drops a scheduled run (only the first one in each week does any work).
 It writes straight to Supabase. The `/fee-waivers` pages and blog status boxes read Supabase on every
 request, so data changes go live at once, with no PR or deploy. Only code changes need a PR.
 

@@ -5,8 +5,13 @@ name: Fee waiver weekly update
 
 on:
   schedule:
-    # Mondays 05:00 UTC (06:00 Prague in winter, 07:00 in summer)
-    - cron: '0 5 * * 1'
+    # GitHub queues scheduled runs on a best-effort basis and often delays or drops runs set for the
+    # top of the hour (the 05:00 run on 2026-12-07 started 11.5 hours late; on 2026-12-14 it hadn't
+    # started by 12:10 UTC). So: an odd minute, plus two backups. The job runs once per ISO week, so
+    # a backup that finds the week done exits in seconds without calling Claude or sending email.
+    - cron: '23 4 * * 1'   # Monday 04:23 UTC (05:23 Prague in winter)
+    - cron: '47 9 * * 1'   # Monday 09:47 UTC, backup
+    - cron: '11 6 * * 2'   # Tuesday 06:11 UTC, backup
   workflow_dispatch:
     inputs:
       dry_run:
