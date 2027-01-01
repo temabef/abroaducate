@@ -2,73 +2,102 @@ name: Weekly Scholarship Digest
 
 on:
   schedule:
-    # Every Monday at 9:00 AM UTC
+    # Every Monday at 9:00 AM UTC (GitHub often starts scheduled jobs hours late)
     - cron: '0 9 * * 1'
-  workflow_dispatch: # Allow manual trigger
+  # Safe to run by hand after a failed run: people who already got this week's
+  # digest are skipped, so it only reaches the rest.
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-digest
+  cancel-in-progress: false
 
 jobs:
   send-digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     steps:
       - name: Send weekly digest (registered users, then newsletter subscribers)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
           # workers.dev address: abroaducate.com bot protection challenges GitHub runners (403).
-          URL="https://abroaducate.abroaducate.workers.dev/api/cron/send-reminders"
-          BATCH_SIZE=40          # server caps at 40 (Cloudflare subrequest limit)
-          MAX_BATCHES=400        # 400 × 40 = 16,000 recipients per phase
-          MAX_RETRIES=3
+          URL: https://abroaducate.abroaducate.workers.dev/api/cron/send-reminders
+          BATCH_SIZE: 25      # server caps at 30
+          MAX_BATCHES: 640    # 640 x 25 = 16,000 people per phase
+        run: |
           TOTAL_SENT=0
-          TOTAL_FAILED_BATCHES=0
+          TOTAL_FAILED=0
+          RETRY_LATER=()
+          GAVE_UP=0
+          LAST_ERROR=""
+
+          # count KEY -> that number from BODY, or 0 if it isn't there
+          count() { echo "$BODY" | sed -n "s/.*\"$1\":\([0-9][0-9]*\).*/\1/p" | grep . || echo 0; }
+
+          # call PHASE OFFSET -> sets BODY, returns 0 on HTTP 200
+          call() {
+            local response status
+            response=$(curl -s -w "\n%{http_code}" -X POST "$URL" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              -H "Content-Type: application/json" \
+              --max-time 120 \
+              -d "{\"phase\": \"$1\", \"batch_size\": $BATCH_SIZE, \"offset\": $2}") || true
+            status=$(echo "$response" | tail -n1)
+            BODY=$(echo "$response" | head -n -1 | tr '\n' ' ' | cut -c1-300)
+            if [ "$status" = "200" ]; then
+              TOTAL_SENT=$((TOTAL_SENT + $(count sent)))
+              TOTAL_FAILED=$((TOTAL_FAILED + $(count failed)))
+              echo "  $1 offset=$2 $BODY"
+              return 0
+            fi
+            LAST_ERROR="HTTP $status: $BODY"
+            echo "  $1 offset=$2 FAILED $LAST_ERROR"
+            return 1
+          }
 
           for PHASE in users subscribers; do
-            OFFSET=0
-            BATCH_NUM=0
-            CONSECUTIVE_FAILS=0
             echo "=== Phase: $PHASE ==="
-
-            while [ $BATCH_NUM -lt $MAX_BATCHES ]; do
-              attempt=1
-              success=0
-              while [ $attempt -le $MAX_RETRIES ]; do
-                RESPONSE=$(curl -s -w "\n%{http_code}" -X POST "$URL" \
-                  -H "Authorization: Bearer $CRON_SECRET" \
-                  -H "Content-Type: application/json" \
-                  --max-time 120 \
-                  -d "{\"phase\": \"$PHASE\", \"batch_size\": $BATCH_SIZE, \"offset\": $OFFSET}") || true
-                HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
-                BODY=$(echo "$RESPONSE" | head -n -1)
-                if [ "$HTTP_STATUS" = "200" ]; then success=1; break; fi
-                echo "  offset=$OFFSET attempt $attempt failed (HTTP $HTTP_STATUS): $BODY"
-                sleep $((attempt * 5))
-                attempt=$((attempt+1))
+            OFFSET=0
+            FAILS_IN_A_ROW=0
+            for ((n = 0; n < MAX_BATCHES; n++)); do
+              OK=0
+              for WAIT in 5 20 0; do
+                if call "$PHASE" "$OFFSET"; then OK=1; break; fi
+                sleep $WAIT
               done
 
-              if [ $success -ne 1 ]; then
-                TOTAL_FAILED_BATCHES=$((TOTAL_FAILED_BATCHES+1))
-                CONSECUTIVE_FAILS=$((CONSECUTIVE_FAILS+1))
-                if [ $CONSECUTIVE_FAILS -ge 3 ]; then
-                  echo "❌ 3 consecutive failed batches in phase $PHASE — stopping this phase."
+              if [ $OK -eq 1 ]; then
+                FAILS_IN_A_ROW=0
+                if ! echo "$BODY" | grep -q '"has_more":true'; then break; fi
+              else
+                # Skip this batch for now and keep going; it is retried at the end.
+                RETRY_LATER+=("$PHASE:$OFFSET")
+                FAILS_IN_A_ROW=$((FAILS_IN_A_ROW + 1))
+                if [ $FAILS_IN_A_ROW -ge 10 ]; then
+                  echo "10 batches failed in a row, stopping phase $PHASE."
+                  GAVE_UP=1
                   break
                 fi
-                OFFSET=$((OFFSET + BATCH_SIZE)); BATCH_NUM=$((BATCH_NUM + 1))
-                continue
+                sleep 30
               fi
-              CONSECUTIVE_FAILS=0
-
-              SENT=$(echo "$BODY" | grep -o '"sent":[0-9]*' | cut -d: -f2)
-              TOTAL_SENT=$((TOTAL_SENT + ${SENT:-0}))
-              echo "  offset=$OFFSET → $BODY"
-
-              HAS_MORE=$(echo "$BODY" | grep -o '"has_more":[^,}]*' | cut -d: -f2 | tr -d ' ')
-              if [ "$HAS_MORE" != "true" ]; then break; fi
-              OFFSET=$((OFFSET + BATCH_SIZE)); BATCH_NUM=$((BATCH_NUM + 1))
+              OFFSET=$((OFFSET + BATCH_SIZE))
             done
           done
 
-          echo "✅ Digest finished: $TOTAL_SENT emails sent, $TOTAL_FAILED_BATCHES failed batches."
-          # Fail the run (so GitHub emails you) if anything went wrong
-          if [ $TOTAL_FAILED_BATCHES -gt 0 ]; then exit 1; fi
+          STILL_FAILING=0
+          if [ ${#RETRY_LATER[@]} -gt 0 ]; then
+            echo "=== Retrying ${#RETRY_LATER[@]} failed batches ==="
+            sleep 60
+            for ITEM in "${RETRY_LATER[@]}"; do
+              call "${ITEM%%:*}" "${ITEM##*:}" || STILL_FAILING=$((STILL_FAILING + 1))
+            done
+          fi
+
+          SUMMARY="$TOTAL_SENT sent, $TOTAL_FAILED rejected by Customer.io, $STILL_FAILING batches still failing"
+          echo "$SUMMARY"
+          echo "::notice title=Weekly digest::$SUMMARY"
+          if [ $STILL_FAILING -gt 0 ] || [ $GAVE_UP -eq 1 ]; then
+            echo "::error title=Weekly digest incomplete::$SUMMARY. Last error: $LAST_ERROR. Run this workflow again to reach the rest; nobody gets it twice."
+            exit 1
+          fi

@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * counts against the Worker's per-request subrequest limit.
  */
 
-const SITE = 'https://abroaducate.com';
+const SITE = 'https://www.abroaducate.com';
 const GREY_URL = 'https://app.grey.co/auth/register?referral=IAUZLT';
 
 export interface DigestScholarship {
@@ -98,11 +98,15 @@ export function hasDigestContent(c: DigestContent): boolean {
 	return c.closingSoon.length + c.newThisWeek.length > 0;
 }
 
+/** Leads with the closest deadline so the subject differs every week. */
 export function digestSubject(c: DigestContent): string {
-	const parts: string[] = [];
-	if (c.closingSoon.length) parts.push(`${c.closingSoon.length} scholarship${c.closingSoon.length === 1 ? '' : 's'} closing soon`);
-	if (c.newThisWeek.length) parts.push(`${c.newThisWeek.length} new this week`);
-	return parts.length ? `${capitalise(parts.join(' + '))}` : 'Your weekly scholarship deadlines';
+	const total = c.closingSoon.length + c.newThisWeek.length;
+	const lead = c.closingSoon[0] ?? c.newThisWeek[0];
+	if (!lead) return 'Your weekly scholarship deadlines';
+	const more = total > 1 ? ` + ${total - 1} more` : '';
+	return lead.deadline && c.closingSoon.length
+		? `Closes ${fmtDayMonth(lead.deadline)}: ${shortTitle(lead.title)}${more}`
+		: `New this week: ${shortTitle(lead.title)}${more}`;
 }
 
 export function unsubscribeUrl(email: string): string {
@@ -122,8 +126,15 @@ function titleKey(title: string): string {
 		.join(' ');
 }
 
-function capitalise(s: string): string {
-	return s.charAt(0).toUpperCase() + s.slice(1);
+/** Drops "| Fully Funded" style suffixes and trims to ~45 characters on a word boundary. */
+function shortTitle(title: string): string {
+	const t = title.split(/\s*[|(]/)[0].trim() || title.trim();
+	if (t.length <= 45) return t;
+	return t.slice(0, 45).replace(/\s+\S*$/, '').replace(/[,\s]+$/, '') + '…';
+}
+
+function fmtDayMonth(iso: string): string {
+	return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 function esc(s: string | null | undefined): string {
@@ -287,4 +298,22 @@ export function renderDigestText(c: DigestContent, opts: { email: string }): str
 	if (c.guide) out.push(`GUIDE OF THE WEEK: ${c.guide.title}`, `${SITE}/blog/${c.guide.slug}`, '');
 	out.push(`All open scholarships: ${SITE}/scholarships`, '', `Unsubscribe: ${unsubscribeUrl(opts.email)}`);
 	return out.join('\n');
+}
+
+// ---------------------------------------------------------------- batching
+
+/**
+ * Renders the digest once and returns a cheap per-recipient fill-in.
+ * Rendering per recipient cost 130-300 ms of CPU per 40 emails, far beyond what
+ * a free-plan Worker request is allowed; only the unsubscribe link differs.
+ */
+export function prepareDigest(c: DigestContent, registered: boolean) {
+	const token = 'DIGEST-RECIPIENT-TOKEN';
+	const subject = digestSubject(c);
+	const html = renderDigestHTML(c, { email: token, registered }).split(token);
+	const text = renderDigestText(c, { email: token }).split(token);
+	return (email: string) => {
+		const e = encodeURIComponent(email);
+		return { subject, html: html.join(e), text: text.join(e) };
+	};
 }
